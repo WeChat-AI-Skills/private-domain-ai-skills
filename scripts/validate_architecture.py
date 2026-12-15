@@ -98,6 +98,10 @@ def validate(data: dict, names: set[str], base: Path = OPS) -> list[str]:
                 ancestors.add(sid)
                 pending.extend(steps[sid]["depends_on"])
             check(all(steps[s]["kind"] != "external" for s in ancestors), f"draft path contains external step: {flow['id']}")
+            check(all(steps[s]["kind"] == "draft" for s in ancestors), f"draft path requires non-local step: {flow['id']}")
+        if flow["id"] in {"moments-delivery", "group-invite"}:
+            check(any(step["kind"] == "external" and "environment" in step["depends_on"]
+                      for step in steps.values()), f"missing pre-submit environment check: {flow['id']}")
     # Installed links may cross skill folders but never depend on repository docs or a developer path.
     skill_root = base.parent.resolve()
     for md in skill_root.rglob("*.md"):

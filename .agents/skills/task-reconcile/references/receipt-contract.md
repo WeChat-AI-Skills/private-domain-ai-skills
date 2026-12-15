@@ -35,3 +35,18 @@
 SQLite 对 `(tenant_id, account_id, operation, idempotency_key)` 保持唯一；同键不同载荷拒绝。受理事务提交后才模拟超时，重新打开数据库可按原键查询。幂等记录只代表这个模拟器，真实平台需有持久化记录、去重和查询契约。模拟器不代表跨平台 exactly-once 保证。
 
 `--demo` 输出 10 个合成对象的 7 成功、2 失败、1 未知，并验证超时后查询未新增提交。数据库自动清理；无外部消息或 SCRM 写入。
+
+## 原单与增量核对
+
+提交前将企业、工作号、动作、唯一对象、原始内容及素材版本、排期时区、幂等键和授权引用独立留在客户受控工作区。提交后补记原平台编号和查询位置。原件不可从返回名单倒推，不能用回执覆盖。输入只能使用已获准的本地副本。下面的路径均为占位。
+
+```bash
+python3 scripts/reconcile.py receipt.json --source source.json
+python3 scripts/reconcile.py receipt.json --source source.json --increment batch2.json --increment batch3.json
+```
+
+- `source.json` 包含 `targets` 和与回执相同的 `contract_version`、`mode`、`task_id`、`tenant_id`、`account_id`、`operation`、`content_version`。后七项逐项比较，错号、串号或跨版本直接拒绝。每份增量仍须声明完整 `expected_targets`，只在 `items` 中给变化的行。
+- 名单不一致时，`source_status=conflict`，`missing_targets` 与 `extra_targets` 列明差异。只统计原始对象，原件中的缺行计未知。单纯换序不报冲突。没有 `--source` 只做格式与回执内计数，`source_status=missing`，分母未获核实。
+- 同一对象重复返回同样结果只计一次。可选 `event_id` 是逐对象事件的唯一标识，不能用整批编号替代。迟到的进度不能覆盖已核终态。不同终态、同一事件换对象或换状态时把相关对象列入 `conflict_targets`，计为未知。保留各批原件逐条复查。名单或事件冲突会输出诊断并返回退出码 2，不得结案。
+- `all_accounted=true` 仅表示已按原单核齐终态，失败、取消和过期也计入核齐。是否已执行、是否按时及顾客结果均须回看原系统。退出码 0 不代表已办完。
+- 模拟器的 `set_synthetic_results` 默认合并增量，第一批未返回的对象记未知。显式指定 `snapshot=True` 表示全量，未返回对象改记未知。冲突保留待查，`query` 返回校验后的状态，`history` 保存各批合成原值供复查。模拟数据库不能用作生产证据。

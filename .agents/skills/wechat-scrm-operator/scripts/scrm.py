@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import re
 import sys
+import unicodedata
 from urllib.parse import urlsplit
 
 BASE = Path(__file__).resolve().parent.parent
@@ -237,6 +238,10 @@ def check_result(result, call, binding, registry=None, base=BASE, origin_call=No
     registry = registry or load_registry(base)
     check_call(call, binding, registry, base, origin_call, origin_result)
     check_shape(result, schema("capability-result.schema.json", base), "result")
+    if result["platform_ref"] is not None:
+        ref = unicodedata.normalize("NFKC", result["platform_ref"]).strip().casefold()
+        require(ref not in {"", "unknown", "null", "none", "n/a", "未知", "无", "-", "--"}
+                and not any(c in ref for c in "*•●×"), "missing or masked platform reference")
     require(result["subject"] == call["subject"], "result subject mismatch: call/attempt/scope/frozen input or implementation")
     require(timestamp(result["observed_at"]) >= timestamp(call["created_at"]), "result predates its call")
     operation = call["subject"]["operation"]
@@ -252,12 +257,13 @@ def check_result(result, call, binding, registry=None, base=BASE, origin_call=No
         require(result["error"] is None, "non-error status cannot retain an error claim")
     next_action_status = result["status"]
     if operation == "task_query":
+        if result["platform_ref"] is not None:
+            require(result["platform_ref"] == call["input"]["platform_ref"], "query platform reference mismatch")
         if result["status"] == "succeeded":
             observation = result["observation"]
             require(isinstance(observation, dict), "successful query needs original-operation observation")
             for field in ("origin_call_id", "origin_attempt_id", "origin_operation", "platform_ref"):
                 require(observation[field] == call["input"][field], "query observation must match original submission")
-            require(result["platform_ref"] == call["input"]["platform_ref"], "query platform reference mismatch")
             check_stage(observation["status"], observation["stage"], registry["operations"][observation["origin_operation"]])
             # A successful query does not resolve an unknown/failed business action.
             next_action_status = observation["status"]
@@ -273,7 +279,27 @@ def check_result(result, call, binding, registry=None, base=BASE, origin_call=No
         require(result["next_action"] in {"query_original", "none"}, "unexpected next action")
     if result["status"] == "succeeded" and spec["effect"] == "external_compute":
         require(bool(result["artifact_refs"]), "completed generation requires artifact references")
+    # Query transport status is separate from evidence of the business operation.
+    business = result
+    original = call
+    warnings = []
+    if operation == "task_query":
+        original = origin_call
+        business = result["observation"] or {"status": "unknown", "stage": "unknown"}
+        if result["observation"] is None:
+            warnings.append("original_result_unconfirmed")
+    if result["platform_ref"] is None:
+        warnings.append("platform_reference_missing")
+    early_by = None
+    scheduled = original["input"].get("scheduled_at")
+    if scheduled and business["stage"] in ("published", "sent"):
+        early_by = max(0, (timestamp(scheduled) - timestamp(result["observed_at"])).total_seconds())
+        if early_by:
+            warnings.append("before_scheduled_time")
     return {**NOTICE, "check": "result_structure_and_correlation", "status": "valid", "operation": operation,
+            "business_status": business["status"], "business_stage": business["stage"],
+            "next_action": result["next_action"], "warnings": warnings, "early_by_seconds": early_by,
+            "review_required": bool(warnings) or business["status"] in ("unknown", "failed"),
             "record_status": result["status"], "record_stage": result["stage"],
             "retry_allowed": False, "note": "Correlated records are not proof of source authenticity or customer outcomes."}
 

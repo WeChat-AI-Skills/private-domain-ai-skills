@@ -14,12 +14,12 @@
 
 ## 2. 取得固定版本
 
-可从 [v1.4.1 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.1)下载 `private-domain-ai-skills-v1.4.1.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
+可从 [v1.4.2 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.2)下载 `private-domain-ai-skills-v1.4.2.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
 
 用 Git 获取并首次安装时，在客户选定的目录执行以下命令。
 
 ```bash
-git clone --branch v1.4.1 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
+git clone --branch v1.4.2 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
 cd private-domain-ai-skills
 python3 scripts/check_all.py
 ./install.sh --dry-run
@@ -40,6 +40,17 @@ python3 scripts/check_all.py
 
 ## 3. 核对宿主识别
 
+下面仅适用于选择项目级安装的用户。用户级安装后，使用相同的核验命令并把目标改为用户级目录，不要重复执行安装。建议从固定发行包根目录为指定项目安装。下面的 PROJECT 是实际客户项目的绝对路径，不能在源码目录下。若已有用户级安装，优先核对原安装位置，不重复安装。可重复使用 `--also-check` 指定获准核对的其他技能目录。若用户仅给链接，先说明可选“只安装”或“安装并试写”，不要开始安装。
+
+```bash
+: "${PROJECT:?请先设置已确认的客户项目路径}"
+python3 scripts/install_skills.py --target "$PROJECT/.agents/skills" --also-check "$HOME/.agents/skills" --dry-run
+python3 scripts/install_skills.py --target "$PROJECT/.agents/skills" --also-check "$HOME/.agents/skills"
+python3 scripts/verify_install.py --project "$PROJECT" --target "$PROJECT/.agents/skills"
+```
+
+核验工具比对安装回执、全部技能文件与当前包，调用本机 Codex 的 `skills/list` 强制重扫，检查已启用的真实路径。需在与客户相同的宿主环境运行。只在文件一致、路径唯一且当前版本正确时报告就绪。宿主不可用或旧会话有缓存时，说明缺口，重新打开客户项目再核验，不代替当前模型或业务授权检查。重开前经允许可[保存未完成的草稿](../.agents/skills/wechat-scrm-onboarding/references/handoff.md)。
+
 下一轮对话或重载宿主后，要求 Agent 列出已识别技能及实际路径，检查是否与 [manifest.json](../manifest.json) 的 16 项一致。能读取文件不等于宿主已加载。
 
 从已安装的 `wechat-scrm-onboarding/SKILL.md` 打开同一技能下的 `references/scrm-onboarding-manual.md`。这是[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)的完整正文。只发说明书可从五项菜单开始，也可以跳过菜单直接写稿。安装核对到这里就可以结束。
@@ -57,6 +68,8 @@ python3 scripts/check_all.py
 先用[合成示例](../examples/README.md)检查输出。随后选一个小任务，例如一条朋友圈：确认最终图文、测试账号、时间与时区 → 明确提交授权 → 查原任务 → 到期查逐账号结果。只有排期成功时，报告“已排期”。
 
 ## 5. 后续更新与回退
+
+**v1.4.1 → v1.4.2**　保留原有客户环境卡、项目偏好和原单。备份原技能与回执，在新包对同一目标依次运行下方预演和升级，重新核对实际加载路径。回退用备份在单独目录还原后切换，或用可信 v1.4.1 包对未改动目标预演后更新。旧版无法利用新进度卡和新保护，待办保留并人工复核。新版核名单需独立的导出依据，核全单需原始提交。详见[本版验证](verification-v1.4.2.md)。
 
 **v1.4.0 → v1.4.1**　保留 16 项技能的名称、目录和说明书正文。备份原目录和安装回执，在新版包中对同一目标执行下方两步。更新后从已安装的 `private-domain-ops` 目录运行 `python3 scripts/catalog.py --role super-agent`，核对 `project_default.model_id` 为 `gpt-6.3-astra`。需要回退时，在独立目录恢复原备份并核对后再切换。[本版验证](verification-v1.4.1.md)。
 

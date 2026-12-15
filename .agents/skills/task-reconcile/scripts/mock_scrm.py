@@ -9,6 +9,10 @@ import json
 from pathlib import Path
 import sqlite3
 import tempfile
+import sys
+
+if __name__ == '__main__':
+    sys.dont_write_bytecode = True
 
 from reconcile import SUCCESS_STAGE, nonempty, reconcile, timestamp, unique_ids
 
@@ -16,6 +20,14 @@ from reconcile import SUCCESS_STAGE, nonempty, reconcile, timestamp, unique_ids
 def command_hash(command):
     return hashlib.sha256(json.dumps(command, sort_keys=True, separators=(",", ":"),
                                     ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+
+
+def _checked_receipt(source, stored):
+    receipt = json.loads(stored)
+    report = reconcile(receipt, source)
+    if report["source_status"] != "matched":
+        raise ValueError("synthetic submission target conflict")
+    return {**receipt, "items": report["items"]}
 
 
 class MockSCRM:
@@ -27,6 +39,9 @@ class MockSCRM:
                 command TEXT, receipt TEXT,
                 PRIMARY KEY (tenant, account, operation, idem),
                 UNIQUE (tenant, account, operation, digest))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS observations (
+                revision INTEGER PRIMARY KEY, tenant TEXT, account TEXT, operation TEXT, idem TEXT,
+                kind TEXT, raw_items TEXT)""")
 
     def submit(self, command, grant, *, now=None, timeout_after_accept=False):
         if not isinstance(command, dict) or command.get("mode") != "simulation":
@@ -64,7 +79,7 @@ class MockSCRM:
             if existing:
                 if existing[0] != digest:
                     raise ValueError("idempotency key reused with different command")
-                return json.loads(existing[1])
+                return _checked_receipt(command, existing[1])
             db.execute("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)",
                        (*key, digest, json.dumps(command), json.dumps(receipt)))
         if timeout_after_accept:
@@ -73,20 +88,52 @@ class MockSCRM:
 
     def query(self, tenant, account, operation, idem):
         with sqlite3.connect(self.path) as db:
-            row = db.execute("SELECT receipt FROM tasks WHERE tenant=? AND account=? AND operation=? AND idem=?",
+            row = db.execute("SELECT command, receipt FROM tasks WHERE tenant=? AND account=? AND operation=? AND idem=?",
                              (tenant, account, operation, idem)).fetchone()
-        return json.loads(row[0]) if row else None
+        return _checked_receipt(json.loads(row[0]), row[1]) if row else None
 
-    def set_synthetic_results(self, tenant, account, operation, idem, items):
+    def history(self, tenant, account, operation, idem):
+        """Return raw synthetic evidence, separate from the normalized query view."""
+        with sqlite3.connect(self.path) as db:
+            rows = db.execute("""SELECT revision, kind, raw_items FROM observations
+                                 WHERE tenant=? AND account=? AND operation=? AND idem=? ORDER BY revision""",
+                              (tenant, account, operation, idem)).fetchall()
+        return [{"revision": rev, "kind": kind, "raw_items": json.loads(items)} for rev, kind, items in rows]
+
+    def set_synthetic_results(self, tenant, account, operation, idem, items, *, snapshot=False):
+        """Apply sparse result batches by default. Missing rows in a snapshot mean unknown."""
         with sqlite3.connect(self.path) as db:
             db.execute("BEGIN IMMEDIATE")
             key = (tenant, account, operation, idem)
-            row = db.execute("SELECT receipt FROM tasks WHERE tenant=? AND account=? AND operation=? AND idem=?", key).fetchone()
+            row = db.execute("""SELECT command, receipt FROM tasks
+                                WHERE tenant=? AND account=? AND operation=? AND idem=?""", key).fetchone()
             if not row:
                 raise ValueError("unknown synthetic task")
-            receipt = json.loads(row[0])
-            receipt["items"] = items
-            reconcile(receipt)
+            source, receipt = map(json.loads, row)
+            incoming = {**receipt, "items": items}
+            history = db.execute("""SELECT raw_items FROM observations
+                                  WHERE tenant=? AND account=? AND operation=? AND idem=? ORDER BY revision""",
+                                 key).fetchall()
+            # Initial acceptance is not evidence for any omitted target in the first result batch.
+            if not history:
+                receipt["items"] = [i for i in receipt["items"] if i["stage"] not in ("accepted", "scheduled")]
+            checked = reconcile(receipt, source, increments=[incoming])
+            if snapshot or history:
+                # Recheck previous events even when an intervening snapshot omitted an object.
+                batches = [{**receipt, "items": json.loads(r[0])} for r in history]
+                past = reconcile(receipt, source, increments=[*batches, incoming])
+                active = {i["target_id"] for i in items}
+                if not snapshot:
+                    active.update(i["target_id"] for i in receipt["items"] if i.get("reason") != "result_missing")
+                selected = [i for i in past["items"] if i["target_id"] in active
+                            or i.get("reason") == "conflicting_results"]
+                checked = reconcile({**receipt, "items": selected}, source)
+            if checked["source_status"] != "matched":
+                raise ValueError("synthetic submission target conflict")
+            receipt["items"] = checked["items"]
+            db.execute("""INSERT INTO observations (tenant, account, operation, idem, kind, raw_items)
+                          VALUES (?, ?, ?, ?, ?, ?)""",
+                       (*key, "snapshot" if snapshot else "increment", json.dumps(items)))
             db.execute("UPDATE tasks SET receipt=? WHERE tenant=? AND account=? AND operation=? AND idem=?",
                        (json.dumps(receipt), *key))
 
@@ -124,7 +171,7 @@ def demo():
                  for i, t in enumerate(command["targets"][:9])]
         mock.set_synthetic_results(*key, items)
         return {"mode": "simulation", "durable_submissions": mock.submission_count(),
-                "result": reconcile(mock.query(*key))}
+                "result": reconcile(mock.query(*key), command)}
 
 
 if __name__ == "__main__":

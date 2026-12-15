@@ -30,6 +30,16 @@ class InstallTests(unittest.TestCase):
     def run_install(self, **kwargs):
         return installer.install(self.root, self.target, **kwargs)
 
+    def test_wrong_update_destination(self):
+        for simulate in (True, False):
+            with self.assertRaisesRegex(ValueError, "prior receipt"):
+                self.run_install(update=True, dry_run=simulate)
+        self.assertFalse(self.target.exists())
+        self.target.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "prior receipt"):
+            self.run_install(update=True)
+        self.assertFalse(list(self.target.iterdir()))
+
     def test_fresh_idempotent_and_dry_run(self):
         self.run_install(dry_run=True)
         self.assertFalse(self.target.exists())

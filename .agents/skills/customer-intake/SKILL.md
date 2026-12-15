@@ -22,3 +22,7 @@ license: MIT
 输出：客户引用、已知、推断及依据、待确认、建议回复、下一步、当前状态。需要记录档案时衔接 [customer-profile](../customer-profile/SKILL.md)。
 
 按需参考[追问库](references/question-bank.md)与[回复模式](references/reply-patterns.md)。话术中的商品、时间与服务条款均需替换为当前事实。
+
+### 老板摘要与顾客正文
+
+正文另列，老板摘要、内部评分、诊断和任务号不能随正文发给顾客。生成可发送的文字与附件载荷时，按[正文核对](../wechat-scrm-onboarding/references/handoff.md)对照独立的审批快照。缺字段、内容或顺序不同、混入内部信息时退回草稿。原生群卡片、链接、小程序等仍按对应类型单独核对，不能靠文字校验代替。要改已排期内容，先按[原单规则](../private-domain-ops/references/campaign-handoff.md)核对。

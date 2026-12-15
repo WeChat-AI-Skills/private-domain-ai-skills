@@ -37,3 +37,7 @@
 | 待执行任务可唯一定位，但后台不显示原 ID | [第 07 节](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/blob/53d4726f34da1ffc4635fa1f769b4989fe5a4703/docs/scrm-onboarding-manual.md#L293-L299)“没有编号时，用账号、对象、创建时间、计划时间及内容组合确认唯一记录。”“保存一次，再按同一编号或唯一记录重开，逐项核对修改内容、排版和所有未改字段。” | [操作包](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/blob/53d4726f34da1ffc4635fa1f769b4989fe5a4703/.agents/skills/wechat-scrm-operator/SKILL.md#L28)“原 ID 定位、原地保存、同 ID 重开核对” | 双方均允许用组合条件查找。缺少原 ID 时，唯一记录能否作为修改依据？ |
 
 以上差异不增加写入权限。群发、批量邀请、删除等高风险动作仍需按 [A 卷](../.agents/skills/private-domain-ops/references/a-volume-onboarding.md)和[恢复与审查记录](../.agents/skills/private-domain-ops/references/recovery-and-review.md)核对独立审查、有效人工签核及恢复或补救方案。证据不足时只做获准的准备和查询。
+
+### v1.4.2 执行口径
+
+上表保留历史原文。首次只读核对仍查四项入口，明细记入获准的环境卡，默认说明结论、阻断和下一步，按需展开。无编号可以组合查找和预览，不保存、不新建。只有找回稳定编号、确认待执行及当前授权，才原地修改一次并重开核对。说明书 V2.1 正文未改。

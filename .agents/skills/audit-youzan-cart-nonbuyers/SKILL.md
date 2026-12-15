@@ -51,7 +51,9 @@ description: 通过有赞客户列表、客户分群或有赞云只读数据，�
 
 ### 3. 本机去重并排除已购
 
-优先使用双方共有的稳定客户 ID；没有时才使用双方共有的完整授权手机号：
+先从导出记录或独立的上游统计确认两表的**原始行数**、全部分页、筛选条件及无偏移时间的时区。不能从待检查的 CSV 自己数出行数再当作完整性证据。证据缺失时保留诊断，先补缺口。优先使用双方共有的稳定客户 ID，没有时才使用双方共有的完整授权手机号。
+
+以下示例假设已独立核对加购 4 行、3 人，消费 2 行，导出完整且时间为上海本地时间。两段命令各自使用对应窗口的假设数据，实际使用时按本次来源填写。
 
 ```bash
 python3 scripts/audit_youzan_cart_nonbuyers.py \
@@ -59,7 +61,8 @@ python3 scripts/audit_youzan_cart_nonbuyers.py \
   --paid-customers /private/path/paid-customers.zip \
   --window-start '2026-07-17 00:00:00' \
   --window-end '2026-07-18 00:00:00' \
-  --ui-count 3
+  --source-timezone Asia/Shanghai --confirmed-window \
+  --audience-row-count 4 --paid-row-count 2 --ui-count 3
 ```
 
 以上命令使用示例路径和人数，请按来源替换。默认只输出聚合摘要。校验通过且确需生成名单时，显式写入仓库之外的授权目录：
@@ -70,7 +73,8 @@ python3 scripts/audit_youzan_cart_nonbuyers.py \
   --paid-customers /private/path/paid-customers.zip \
   --window-start '2026-07-11 00:00:00' \
   --window-end '2026-07-18 00:00:00' \
-  --ui-count 3 \
+  --source-timezone Asia/Shanghai --confirmed-window \
+  --audience-row-count 4 --paid-row-count 2 --ui-count 3 \
   --write-private-output \
   --output-dir /private/path/youzan-cart-audit
 ```
@@ -81,7 +85,11 @@ python3 scripts/audit_youzan_cart_nonbuyers.py \
 --key-type id --audience-key-column yz_uid --paid-key-column yz_uid
 ```
 
-成功要求输出 `status: ok`。诊断开关用于定位缺项，带警告的结果只作诊断。`--paid-time-column` 用于指定已购文件的实际时间列，订单明细应指定支付时间列。
+两表必须选择同一标识空间的同名客户 ID，例如两列都为 `yz_uid`。不能拿有赞用户 ID 直接匹配全渠道客户 ID。自定义客户 ID 只有两边同名且已按来源字典核实同一空间后，才可额外传入 `--confirmed-custom-id`。姓名、订单号、收货信息均不能代替客户 ID。
+
+加购事件表可指定 `--audience-time-column cart_at`，订单明细可指定 `--paid-time-column paid_at`。每个额外的来源空值用一次 `--null-key` 声明。只有在确认两份导出的账户、窗口、筛选条件和分页均正确时，才可传 `--confirmed-window`。仅有支付表头时必须另有全量零支付依据，才可填写 `--paid-row-count 0`。
+
+成功要求输出 `status: ok`。旧调用仍可查明原始行数等事实，缺少完整性凭证或时间来源时不放行。诊断开关用于定位缺项。遇到警告或阻断，已核实未购人数为未知，不输出名单。
 
 ### 4. 验收
 
@@ -98,10 +106,14 @@ python3 scripts/audit_youzan_cart_nonbuyers.py \
 
 最终只汇报聚合事实：窗口、页面人数、导出唯一人数、重复数、缺键人数、同期已购排除人数、已验证未购人数和阻断原因。把 CRM“上次消费时间”结果标成“同期已购代理口径”；只有支付事件或订单事实才能标成“支付人数”。
 
+## 从历史统计到本次联系
+
+历史未购与当前可邀分开计算。准备邀约时按活动邀约流程重新核对稳定身份、最新付款、拒联、售后、频次、已有邀请、群成员关系、同意证据和执行授权。对象状态变化则退出或待核，不自动递补，不改变历史统计。已拒绝营销的顾客主动提出售后时，独立准备服务回复。历史名单和本次资格快照分别引用，交接时核查原始依据是否仍可用。
+
 ## 安全边界
 
 - 默认只读与聚合；不自动触达客户、不打标签、不创建营销任务。
-- 私密 CSV 权限设为 `0600`，目录设为 `0700`。
+- 私密 CSV 权限设为 `0600`，目录设为 `0700`。使用独立的私有输出目录。任一目标文件已存在时，保留原件并停止，另选新目录再运行。
 - 不读取或打印 API key、token、cookie、`.env`、日志或原始客户隐私值。
 - 不把生成的客户文件放进 Git 仓库、飞书公开文档或普通项目目录。
 - 任何人数不一致、时间条件缺失、稳定键不连通都必须失败关闭。

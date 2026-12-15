@@ -8,20 +8,6 @@
       "draft_stop_after": "prepare",
       "steps": [
         {
-          "id": "environment",
-          "assigned_to": "operations-agent",
-          "capability_ids": [
-            "ONB-01"
-          ],
-          "skill_refs": [
-            "wechat-scrm-onboarding",
-            "wechat-scrm-operator"
-          ],
-          "depends_on": [],
-          "kind": "readonly",
-          "deliverable": "环境能力与缺口"
-        },
-        {
           "id": "prepare",
           "assigned_to": "content-agent",
           "capability_ids": [
@@ -31,11 +17,25 @@
           "skill_refs": [
             "moments-calendar"
           ],
-          "depends_on": [
-            "environment"
-          ],
+          "depends_on": [],
           "kind": "draft",
           "deliverable": "图文版本、素材状态与排期草稿"
+        },
+        {
+          "id": "environment",
+          "assigned_to": "operations-agent",
+          "capability_ids": [
+            "ONB-01"
+          ],
+          "skill_refs": [
+            "wechat-scrm-onboarding",
+            "wechat-scrm-operator"
+          ],
+          "depends_on": [
+            "prepare"
+          ],
+          "kind": "readonly",
+          "deliverable": "环境能力与缺口"
         },
         {
           "id": "submit",
@@ -48,7 +48,8 @@
             "wechat-scrm-operator"
           ],
           "depends_on": [
-            "prepare"
+            "prepare",
+            "environment"
           ],
           "kind": "external",
           "deliverable": "经授权提交后的原任务标识"
@@ -176,6 +177,20 @@
       "draft_stop_after": "prepare",
       "steps": [
         {
+          "id": "prepare",
+          "assigned_to": "operations-agent",
+          "capability_ids": [
+            "GRP-01"
+          ],
+          "skill_refs": [
+            "campaign-invite",
+            "audit-youzan-cart-nonbuyers"
+          ],
+          "depends_on": [],
+          "kind": "draft",
+          "deliverable": "按需核验本地加购、支付快照。列历史未购数、当前候选、待核和排除依据，准备征求同意的草稿"
+        },
+        {
           "id": "environment",
           "assigned_to": "operations-agent",
           "capability_ids": [
@@ -184,24 +199,11 @@
           "skill_refs": [
             "wechat-scrm-onboarding"
           ],
-          "depends_on": [],
-          "kind": "readonly",
-          "deliverable": "工作号、群标识、权限与查询能力"
-        },
-        {
-          "id": "prepare",
-          "assigned_to": "operations-agent",
-          "capability_ids": [
-            "GRP-01"
-          ],
-          "skill_refs": [
-            "campaign-invite"
-          ],
           "depends_on": [
-            "environment"
+            "prepare"
           ],
-          "kind": "draft",
-          "deliverable": "去重名单、排除依据及邀请草稿"
+          "kind": "readonly",
+          "deliverable": "临发复核付款、拒联、群成员及本场同意证据、真实入口、权限和对象。未同意者先停，按需另走 customer-followup，不自动私信"
         },
         {
           "id": "invite",
@@ -213,10 +215,11 @@
             "wechat-scrm-group-invite"
           ],
           "depends_on": [
-            "prepare"
+            "prepare",
+            "environment"
           ],
           "kind": "external",
-          "deliverable": "正确群卡片的逐人出站记录"
+          "deliverable": "仅对仍符合条件且已同意者使用获批的正确群卡片。留原单及逐人出站记录"
         },
         {
           "id": "membership",

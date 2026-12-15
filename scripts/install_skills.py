@@ -55,6 +55,8 @@ def install(root: Path, target: Path, update: bool = False, dry_run: bool = Fals
         raise ValueError("Target is a symbolic link; choose an ordinary directory")
     if target.resolve().is_relative_to(root.resolve()):
         raise ValueError("Use repository-scoped skills directly; installation target must be outside this checkout")
+    if update and not target.exists():
+        raise ValueError("Missing prior receipt. Use the original installation target")
     if dry_run:
         return preflight(target, version, sources, update)
     target.mkdir(parents=True, exist_ok=True)
@@ -125,7 +127,9 @@ def preflight(target: Path, version: str, sources: dict[str, Path], update: bool
     if receipt_path.is_symlink():
         raise ValueError("Receipt is a symbolic link; manual review required")
     previous = json.loads(receipt_path.read_text()) if receipt_path.exists() else {}
-    if previous and previous.get("package") != "wechat-ai-skills":
+    if receipt_path.exists() and (not isinstance(previous, dict) or previous.get("package") != "wechat-ai-skills"
+                                  or not previous.get("version") or not isinstance(previous.get("skills"), dict)
+                                  or not previous.get("skills")):
         raise ValueError("Unrecognized installation receipt")
     old = previous.get("skills", {})
     removed = set(old) - set(sources)
@@ -159,6 +163,8 @@ def preflight(target: Path, version: str, sources: dict[str, Path], update: bool
             raise ValueError(f"Managed skill is missing; inspect the installation: {dest}")
     if changes:
         raise ValueError(f"Local modifications were preserved: {target}\n" + "\n".join(changes))
+    if update and not previous:
+        raise ValueError("Missing prior receipt. Use the original installation target")
     unchanged = bool(previous) and previous.get("version") == version and old == new
     if previous and not unchanged and not update:
         raise ValueError("Installed version differs; review the changelog, then use --update")
@@ -174,16 +180,28 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Check installation and conflicts without writing")
     parser.add_argument("--list", action="store_true", help="List all skill names")
     parser.add_argument("--copy", action="store_true", help="Compatibility option; installation always uses copies")
+    parser.add_argument("--also-check", type=Path, action="append", default=[],
+                        help="Stop if another authorized skill root has a package skill of the same name")
     args = parser.parse_args()
     try:
         if args.list:
             print("\n".join(package(ROOT)[1]))
             return 0
+        if args.also_check:
+            names = package(ROOT)[1]
+            conflicts = []
+            for root in args.also_check:
+                root = root.expanduser().resolve()
+                if root == args.target.expanduser().resolve():
+                    continue
+                conflicts.extend(str(root/name) for name in names if (root/name).exists() or (root/name).is_symlink())
+            if conflicts:
+                raise ValueError("Other skill roots contain matching names: " + ", ".join(conflicts))
         result = install(ROOT, args.target, args.update, args.dry_run)
         verb = "Checked" if args.dry_run else ("Already installed" if result["unchanged"] else "Installed")
         print(f"{verb}: {len(result['skills'])} skills, v{result['version']}, {result['target']}")
         if not args.dry_run:
-            print("Use the next turn or reload the host to discover skills; verify $private-domain-ops and $wechat-scrm-onboarding.")
+            print("Reload the host. Check all entries with python3 scripts/verify_install.py --project PROJECT --target TARGET. Only install? Stop after verification. For an unfinished draft, reopen the same project and say 继续上岗.")
         return 0
     except (ValueError, OSError, KeyError) as exc:
         print(f"Installation stopped: {exc}", file=sys.stderr)
