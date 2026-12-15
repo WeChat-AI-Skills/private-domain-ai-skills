@@ -8,7 +8,7 @@
 
 七类目录、28 个节点和六个角色保持不变，旧任务卡继续可读。详见[技能树总览](docs/skill-tree-overview.md)和[能力状态](docs/capability-status.md)。
 
-[开始安装](docs/quickstart.md) · [连接 SCRM](docs/scrm-quickstart.md) · [正式版本](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/latest) · [第一次演练](.agents/skills/private-domain-ops/references/examples/first-task.md) · [文档目录](docs/README.md)
+[开始安装](docs/quickstart.md) · [SCRM 上岗说明书](docs/scrm-onboarding-manual.md) · [连接 SCRM](docs/scrm-quickstart.md) · [正式版本](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/latest) · [第一次演练](.agents/skills/private-domain-ops/references/examples/first-task.md) · [文档目录](docs/README.md)
 
 本次修订统一[已排期任务修改规则](.agents/skills/wechat-scrm-onboarding/references/operation-receipts.md#scheduled-task-changes)：内容修改原地保存，异常停在原任务；整批更换名单/账号且原任务无法修改时由企业指定负责人决定。见[变更与三场景验收](docs/verification-v1.3.1.md)。
 
@@ -17,6 +17,16 @@
 > 请阅读 https://github.com/WeChat-AI-Skills/private-domain-ai-skills 的 README 和 docs/quickstart.md，安装或升级到固定版本 v1.3.1 的完整 16 项技能，保留我已有技能和修改，核对 Codex 是否识别。然后使用 wechat-scrm-operator，复用我提供的 SCRM 入口和已登录会话，检查可用控制工具并完成只读上岗。告诉我可以推进的操作、缺口和现场未验证项。仅有安装请求时，不发送、不发布、不邀请，也不启用自动化。
 
 公开浏览和下载无需 GitHub 登录。首个适配宿主是 Codex；其他 Agent/Cortex 等宿主需单独核对技能目录、识别和使用结果。安装包不包含业务账号或私有运行服务依赖；实际执行使用客户自己的工具、资料与授权。
+
+## SCRM 上岗说明书 · Codex 新手引导试用版 V2.1
+
+[SCRM 上岗说明书](docs/scrm-onboarding-manual.md)是一份可以直接发给 Codex 的上岗资料，写给第一次使用的老板和运营。2026-12-15 加入本仓库。
+
+- **怎么用。** 把这份文件发给 Codex。没有指定其他任务时，Codex 读完会主动打招呼，从对方今天想做的事开始，每次只问一个简单问题。
+- **V2.1 新增朋友圈写作引导。** Codex 读完就可以带客户开始：先看客户挑出来的旧朋友圈截图学习写法，尽早试写一条，再排出七天、八天或任意天数的内容。
+- **其余章节。** 后台只读核对、收件范围与执行时间、朋友圈与好友消息、群消息与入群邀请、标签与好友关系、历史记录与素材、修改原任务与结果核对，以及可以直接交给 Codex 的任务指令。
+
+说明书是试用版，本次只增加文档，16 项技能与安装包不变，技能包版本仍为 v1.3.1。客户现场能做到哪一步，以[能力状态](docs/capability-status.md)和实际授权为准。
 
 ## 新增 SCRM 操作包
 
