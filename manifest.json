@@ -1,6 +1,6 @@
 {
   "name": "wechat-ai-skills",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "registry_version": "1.0",
   "receipt_contract_version": "1.0",
   "skills": [
@@ -26,7 +26,8 @@
       "validation_evidence": [
         "docs/verification-v1.1.0.md",
         "docs/verification-v1.2.2.md",
-        "docs/verification-v1.4.2.md"
+        "docs/verification-v1.4.2.md",
+        "docs/verification-v1.4.3.md"
       ],
       "live_status": "not_verified"
     },
@@ -233,7 +234,8 @@
         "docs/verification-v1.2.2.md",
         "docs/verification-v1.4.0.md",
         "docs/verification-v1.4.1.md",
-        "docs/verification-v1.4.2.md"
+        "docs/verification-v1.4.2.md",
+        "docs/verification-v1.4.3.md"
       ],
       "live_status": "not_verified"
     },
@@ -285,7 +287,8 @@
       "validation_evidence": [
         "docs/verification-v1.1.0.md",
         "docs/verification-v1.2.2.md",
-        "docs/verification-v1.4.2.md"
+        "docs/verification-v1.4.2.md",
+        "docs/verification-v1.4.3.md"
       ],
       "live_status": "not_verified"
     },
@@ -427,6 +430,7 @@
         "references/handoff.md",
         "references/operation-receipts.md",
         "references/scrm-onboarding-manual.md",
+        "references/visual-review.md",
         "scripts/onboarding.py"
       ],
       "validation_evidence": [
@@ -435,7 +439,8 @@
         "docs/verification-v1.3.1.md",
         "docs/verification-v1.4.0.md",
         "docs/verification-v1.4.1.md",
-        "docs/verification-v1.4.2.md"
+        "docs/verification-v1.4.2.md",
+        "docs/verification-v1.4.3.md"
       ],
       "live_status": "not_verified"
     },
@@ -481,7 +486,8 @@
       "validation_evidence": [
         "docs/verification-v1.3.0.md",
         "docs/verification-v1.3.1.md",
-        "docs/verification-v1.4.2.md"
+        "docs/verification-v1.4.2.md",
+        "docs/verification-v1.4.3.md"
       ],
       "live_status": "not_verified"
     }

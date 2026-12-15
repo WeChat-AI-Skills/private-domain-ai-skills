@@ -12,9 +12,13 @@ WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Ag
 
 ## 第一次用，从这里开始
 
-1. **选一个起点。** 把下面的[安装指令](#给客户-agent-的安装指令)交给自己的 Codex。想马上试写，可以同时给两张打过码的旧帖。只想安装，也可以只做核对。
-2. **已有目标直接做，需要引导时新开一个会话，说「按 SCRM 上岗说明书带我开始」。** Codex 会请你选一件事。写朋友圈、单独发消息、邀请进群、发群通知、整理客户都可以。没想好就回「1」。
-3. **先试写一条。** 选了朋友圈，发两三条自己以前发过的朋友圈截图，保留正文和配图，遮住别人的个人信息。看完试写，回「像」，或指出哪一句不像你。
+把下面这句话连同链接发给自己的 Codex。可以顺手附上第一件要做的事。
+
+> https://github.com/WeChat-AI-Skills/private-domain-ai-skills 请在当前项目安装并带我上岗。
+
+**想马上看到第一稿？** 再加一句“周六下午三点，蓝边小碟到店试用，先帮我写一条朋友圈，别发。”有旧帖就附两张打过码的截图，没图也能开始。
+
+Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核对 16 项技能。已经给了任务，就直接做草稿。还没想好，就从五项菜单选。系统若弹出当前项目的写入请求，核对路径和命令后再批准。写入受限时可以先试稿，Agent 会说明安装进度。
 
 写稿不用登录后台。要正式排期时，再打开公司的 SCRM，核对账号、可见范围、最终图文、时间和授权。「像」只确认写法。[查看上岗说明书 V2.1](.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)
 
@@ -130,15 +134,12 @@ WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Ag
 
 ## 给客户 Agent 的安装指令
 
-**安装并试写**　可同时附上目标。已给任务时直接处理，不必再走菜单。
+**给读取本页的 Agent**　先看用户这次的请求。只有链接时只问一次“安装并上岗，还是只安装核对？” 用户已明确要求安装时，按 [v1.4.3 自助安装步骤](docs/agent-start.md) 自行完成。无需用户下载 ZIP、填写路径或复制命令。未获授权不改项目。
 
-> 请阅读 https://github.com/WeChat-AI-Skills/private-domain-ai-skills 的 README 和 docs/quickstart.md，安装或升级固定正式版 v1.4.2。核对摘要、16 项技能实际加载路径和说明书。保留当前模型设置和本地修改，冲突就停。按我给的任务先交草稿，只有旧帖就试写一条，没任务就让我从五件事里选。先别登录后台、写入、排期或发送。
+- **安装并上岗 / 安装并试写**　使用 `--intent start`。核验后同轮读随包上岗说明书。有目标先交第一份草稿，只有旧帖就试写，没目标给五项菜单。
+- **只安装**　使用 `--intent install`。核对完版本、实际加载和说明书就停，不试写、不连接后台。已有旧版时按[升级说明](docs/quickstart.md)核对原目录与本地修改。
 
 需要重开时，可同意在本项目保存待交草稿的简短进度。重开原项目说“继续上岗”。找不到原目标就补问，多个待办先选一个。详见[接续方法](.agents/skills/wechat-scrm-onboarding/references/handoff.md)。
-
-**只安装和核对**　到核对为止，不启动示例。
-
-> 请阅读 https://github.com/WeChat-AI-Skills/private-domain-ai-skills 的 README 和 docs/quickstart.md，安装或升级到固定版本 v1.4.2 的完整 16 项技能。项目默认在 Codex 中使用 GPT-6.3 Astra。请单独列出当前会话所选模型，看不到就写“未核实”，保留我的模型设置。保留我已有的技能和修改，有冲突就停止并列出差异。核对 Codex 是否识别这 16 项，并从 wechat-scrm-onboarding/SKILL.md 打开随包的《SCRM 上岗说明书 V2.1》。只安装和核对，不连接业务后台、发送、排期或启用自动化。
 
 公开浏览、克隆和下载无需 GitHub 登录。首个适配宿主是 Codex，其他宿主需分别核对技能目录、识别和使用结果。安装包不包含业务账号。安装后可从[合成演练](examples/README.md)开始，写稿无需登录 SCRM。
 
@@ -163,6 +164,12 @@ WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Ag
 [授权与数据边界](docs/boundaries.md) · [授权与执行规则](.agents/skills/private-domain-ops/references/authorization.md) · [恢复与审查约定](.agents/skills/private-domain-ops/references/recovery-and-review.md) · [10 个失败案例](.agents/skills/private-domain-ops/references/failure-cases.md)
 
 ## 版本更新
+
+### v1.4.3 · 一句话上岗与图文核对
+
+Agent 从固定版本安装并核对当前项目，必要时只申请这次写入。带图预览先看真实画面，核对主体、用途和图中文字。白碗旧帖配茶具邀约时，先说明问题、给换图建议，暂不生成待发内容。
+
+[给 Agent 的步骤](docs/agent-start.md) · [图文核对](.agents/skills/wechat-scrm-onboarding/references/visual-review.md) · [验证范围](docs/verification-v1.4.3.md)
 
 ### v1.4.2 · 新客户上岗与任务接续
 

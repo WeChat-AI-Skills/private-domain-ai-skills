@@ -1,5 +1,7 @@
 # 安装、上岗与更新
 
+首次使用可把[一句话指令](../README.md#第一次用从这里开始)交给 Agent，由它按[自助安装步骤](agent-start.md)直接处理。以下步骤供手动部署、升级及故障核查。新项目优先安装在当前项目，用户级安装仅在明确指定时使用。
+
 ## 1. 准备
 
 客户需要 Python 3.10 或更新版本。使用克隆方式时还需要 Git；也可下载固定版本完整 ZIP 后解压。本仓库公开可读，下载和克隆无需 GitHub 登录。Codex 是首个核验宿主。其他 Agent 可按其技能目录配置安装目标，识别能力需在该宿主单独验证。
@@ -14,12 +16,12 @@
 
 ## 2. 取得固定版本
 
-可从 [v1.4.2 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.2)下载 `private-domain-ai-skills-v1.4.2.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
+可从 [v1.4.3 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.3)下载 `private-domain-ai-skills-v1.4.3.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
 
 用 Git 获取并首次安装时，在客户选定的目录执行以下命令。
 
 ```bash
-git clone --branch v1.4.2 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
+git clone --branch v1.4.3 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
 cd private-domain-ai-skills
 python3 scripts/check_all.py
 ./install.sh --dry-run
@@ -68,6 +70,8 @@ python3 scripts/verify_install.py --project "$PROJECT" --target "$PROJECT/.agent
 先用[合成示例](../examples/README.md)检查输出。随后选一个小任务，例如一条朋友圈：确认最终图文、测试账号、时间与时区 → 明确提交授权 → 查原任务 → 到期查逐账号结果。只有排期成功时，报告“已排期”。
 
 ## 5. 后续更新与回退
+
+**v1.4.2 → v1.4.3**　先在原位置备份安装文件与回执，核对目标与重复技能，再按下方步骤预演和升级。保留客户偏好、企业技能和原单。旧版带图草稿在生成顾客预览前须补齐获批主体、用途和[逐图记录](../.agents/skills/wechat-scrm-onboarding/references/visual-review.md)，不代签。纯文字格式沿用。回退可从备份恢复，或在无本地改动时用可信 v1.4.2 包对同一目录预演再更新。回退会失去本版图文检查，带图内容须另行复查。
 
 **v1.4.1 → v1.4.2**　保留原有客户环境卡、项目偏好和原单。备份原技能与回执，在新包对同一目标依次运行下方预演和升级，重新核对实际加载路径。回退用备份在单独目录还原后切换，或用可信 v1.4.1 包对未改动目标预演后更新。旧版无法利用新进度卡和新保护，待办保留并人工复核。新版核名单需独立的导出依据，核全单需原始提交。详见[本版验证](verification-v1.4.2.md)。
 

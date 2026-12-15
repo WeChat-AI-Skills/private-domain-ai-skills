@@ -14,6 +14,9 @@ import unicodedata
 CARD_DIR = Path("上岗进度")
 SCOPE = ("task_id", "tenant_id", "account_id")
 PREVIEW = (*SCOPE, "content_version", "customer_text", "attachments")
+VISUAL_CONTEXT = (*SCOPE, "content_version", "customer_text", "subject", "purpose")
+IMAGE_FIELDS = {"path", "sha256", "viewed", "observed_subject", "evidence",
+                "purpose_match", "visible_text", "text_match"}
 INTERNAL = re.compile(
     r"给这次交付打分|评分卡|自评|扣分依据|内部(?:记录|说明|备注|评分|诊断|回执|使用)|"
     r"老板摘要|对账明细|工具日志|诊断信息|任务编号|任务号|顾客编号|客户编号|(?:租户|任务|工作号|账号)id|"
@@ -129,6 +132,59 @@ def handoff(args):
     return {"status": "draft", **{k: matches[0][k] for k in (*SCOPE, "goal")}}
 
 
+def compact(text):
+    return "".join(ch for ch in unicodedata.normalize("NFKC", text)
+                   if not ch.isspace() and unicodedata.category(ch) != "Cf")
+
+
+def known(value):
+    """Reject missing or explicitly inconclusive observations, not a vision model."""
+    if not isinstance(value, str):
+        return False
+    key = "".join(c for c in unicodedata.normalize("NFKC", value).casefold() if c.isalnum())
+    if key in {"", "无", "暂无", "na", "none", "null", "tbd", "pending", "unverified", "unsure"}:
+        return False
+    return not any(word in key for word in ("未知", "不确定", "未确认", "无法确认", "待核", "待定",
+                                            "看不清", "未读", "不清楚", "未看", "无法辨认", "未识别",
+                                            "unknown", "unclear", "uncertain", "unreadable"))
+
+
+def check_visual(args, draft, approved):
+    """Bind an upstream review to the exact content. Never infer a match from a hash."""
+    path = args.visual_review
+    check(path is not None, "visual review required for attachments")
+    review = read(path)
+    check(not path.samefile(args.draft) and not path.samefile(args.approved),
+          "separate visual review required")
+    check(set(review) == {*VISUAL_CONTEXT, "reviewer", "images"} and known(review["reviewer"]),
+          "incomplete visual review")
+    check(all(known(draft.get(k)) and draft[k] == approved.get(k) for k in ("subject", "purpose")),
+          "missing or unapproved subject or purpose")
+    check(all(draft[k] == review[k] for k in VISUAL_CONTEXT), "visual review context changed")
+    images = review["images"]
+    check(isinstance(images, list) and len(images) == len(draft["attachments"]),
+          "review every attachment in order")
+    for n, (entry, item) in enumerate(zip(images, draft["attachments"]), 1):
+        label = f"image {n}: "
+        check(isinstance(entry, dict) and set(entry) == IMAGE_FIELDS, label + "incomplete review")
+        check(all(entry[k] == item[k] for k in ("path", "sha256")), label + "file or order changed")
+        check(entry["viewed"] is True, label + "image not viewed")
+        check(entry["observed_subject"] == draft["subject"], label + "subject mismatch")
+        check(entry["purpose_match"] is True, label + "purpose mismatch or uncertain")
+        visible = entry["visible_text"]
+        check((visible == "无" or known(visible)) and not INTERNAL.search(compact(visible))
+              and entry["text_match"] is True,
+              label + "visible text conflicts or is unreadable")
+        detail = entry["evidence"]
+        check(known(detail) and sum(c.isalnum() for c in detail) >= 6
+              and item["sha256"] not in detail.casefold() and Path(item["path"]).name not in detail
+              and compact(detail) not in {compact(s) for s in
+                                         (draft["subject"], draft["purpose"], draft["customer_text"], visible)}
+              and not re.fullmatch(r"(?:已|图文|图片|画面|完全|一致|相符|匹配|通过|核对|审核|确认|无误|[。，、！])+",
+                                   compact(detail)),
+              label + "describe concrete visual details")
+
+
 def preview(args):
     draft = read(args.draft)
     approved = read(args.approved)
@@ -142,25 +198,31 @@ def preview(args):
     check(isinstance(version, str) and version.strip(), "missing content version")
     text = draft["customer_text"]
     check(isinstance(text, str) and text.strip(), "empty customer text")
-    plain = "".join(ch for ch in unicodedata.normalize("NFKC", text)
-                    if not ch.isspace() and unicodedata.category(ch) != "Cf")
-    check(not INTERNAL.search(plain) and not any(ord(ch) < 32 and ch not in "\r\n\t" for ch in text),
+    check(not INTERNAL.search(compact(text)) and not any(ord(ch) < 32 and ch not in "\r\n\t" for ch in text),
           "possible internal notes in customer text")
     files = draft["attachments"]
     check(isinstance(files, list), "attachments must be an array")
-    seen = set()
+    documents = [args.draft, args.approved]
+    if args.visual_review is not None:
+        documents.append(local_file(args.visual_review))
+    seen = {(s.st_dev, s.st_ino) for s in map(Path.stat, documents)}
     for item in files:
         check(isinstance(item, dict) and set(item) == {"path", "sha256"} and
               isinstance(item["path"], str), "invalid attachment")
         path = local_file(Path(item["path"]))
-        check(path not in seen and not path.samefile(args.draft) and not path.samefile(args.approved),
-              "duplicate or internal document attachment")
-        seen.add(path)
+        stat = path.stat()
+        file_id = (stat.st_dev, stat.st_ino)
+        check(file_id not in seen, "duplicate or internal document attachment")
+        seen.add(file_id)
         digest = hashlib.sha256()
         with path.open("rb") as f:
             for block in iter(lambda: f.read(65536), b""):
                 digest.update(block)
-        check(item["sha256"] == digest.hexdigest(), "attachment changed")
+        check(stat.st_size and item["sha256"] == digest.hexdigest(), "empty or changed attachment")
+    if files:
+        check_visual(args, draft, approved)
+    else:
+        check(args.visual_review is None, "unexpected visual review without attachments")
     return {"customer_text": text, "attachments": files}
 
 
@@ -178,6 +240,7 @@ def main():
     payload = sub.add_parser("payload")
     payload.add_argument("draft", type=Path)
     payload.add_argument("approved", type=Path)
+    payload.add_argument("--visual-review", type=Path, help="separate per-image review for attached images")
     args = parser.parse_args()
     try:
         result = preview(args) if args.command == "payload" else handoff(args)

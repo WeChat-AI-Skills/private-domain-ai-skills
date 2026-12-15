@@ -9,6 +9,8 @@ description: 在微信私域 SCRM 中准备、排期、原地修改或核验朋�
 
 本场景停止条件：无据数字、承诺、过期价格或未知库存不得作为对外发布内容；提交前先核对事实与最终版本授权。提交后回读原配置，到期再核对实际发布；缺回执不重建任务，不把排期当发布。参照[无据比例](../private-domain-ops/references/failure-cases.md#case-01)、[过期信息](../private-domain-ops/references/failure-cases.md#case-04)、[排期与发布](../private-domain-ops/references/failure-cases.md#case-06)。
 
+带图内容先看实际画面。旧帖可参考写法与构图，不默认复用为待发素材。交付顾客预览、发送、排期或换图前，按[逐图核对](../wechat-scrm-onboarding/references/visual-review.md)检查每张图的主体、用途、图中文字和审批版本。无法看清、图文冲突或改图后未复核，停在草稿。先找现有合适素材或给拍摄建议，只补问缺失的一项。
+
 执行前阅读[提交与回执](../wechat-scrm-onboarding/references/operation-receipts.md)。**已排期任务的修改统一遵循[第 5 条](../wechat-scrm-onboarding/references/operation-receipts.md#scheduled-task-changes)**：只改内容时留在原任务，保存后重开同一 ID，确认账号、可见范围和时间不变；无修改入口、修改失败或读回不一致时停在原任务并报告，不取消重建或重发。
 
 本套 SCRM 的当前字段定位、上传和恢复步骤见 [SCRM 操作包](../wechat-scrm-operator/SKILL.md)。下列菜单是定位线索；先按客户当前页面核对，不依赖旧坐标或仅凭历史菜单提交。

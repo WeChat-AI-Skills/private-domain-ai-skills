@@ -1,5 +1,6 @@
 # 文档入口
 
+- v1.4.3　[Agent 自助安装](agent-start.md) · [逐图核对](../.agents/skills/wechat-scrm-onboarding/references/visual-review.md) · [验收边界](verification-v1.4.3.md)
 - v1.4.2　[安装核验与重开接续](quickstart.md) · [活动与接力](../.agents/skills/private-domain-ops/references/campaign-handoff.md) · [验收边界](verification-v1.4.2.md)
 - v1.4.1　[模型与 Agent](architecture.md#模型与-agent) · [在 Codex 中确认 GPT-6.3 Astra](quickstart.md#确认当前模型) · [项目默认值与角色登记](../.agents/skills/private-domain-ops/references/catalog/agent-registry.json) · [本版验证](verification-v1.4.1.md)。
 - 客户开始：[SCRM 上岗说明书 · Codex 新手引导试用版 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)（可直接发给 Codex）· [安装与首次使用](quickstart.md) → [七类能力与 28 节点](skill-tree-overview.md) → [当前验证范围](capability-status.md)。

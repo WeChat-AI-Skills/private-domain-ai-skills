@@ -9,6 +9,8 @@ description: 在微信私域 SCRM 中准备、排期或核验向已确认好友�
 
 本场景停止条件：对象或拒联范围不明、当前频控未核对时暂停受影响发送；只采用已批准的规则，不默认隔 24 小时可重发。提交前核对最终内容事实和授权，超时或结果未知先查原任务。参照[重复触达](../private-domain-ops/references/failure-cases.md#case-03)、[拒联范围](../private-domain-ops/references/failure-cases.md#case-08)。
 
+带图内容先看实际画面。旧帖可参考写法与构图，不默认复用为待发素材。交付顾客预览、发送、排期或换图前，按[逐图核对](../wechat-scrm-onboarding/references/visual-review.md)检查每张图的主体、用途、图中文字和审批版本。无法看清、图文冲突或改图后未复核，停在草稿。先找现有合适素材或给拍摄建议，只补问缺失的一项。
+
 执行前阅读[提交与回执](../wechat-scrm-onboarding/references/operation-receipts.md)。**已排期任务的修改统一遵循[第 5 条](../wechat-scrm-onboarding/references/operation-receipts.md#scheduled-task-changes)**：仅改文案、图片、链接或小程序卡片时，在原任务「修改」并原地保存；重开同一 ID 核对内容排版，确认账号、收件人和时间不变。无修改入口、修改失败或读回不一致时停在原任务并报告，不取消重建或重发。整批换名单/账号且原任务确实无法修改时，按第 5 条报告企业指定负责人，等待明确决定。
 
 核对原工作号、当前好友关系、拒联、已有触达、待发任务及人工接手状态。

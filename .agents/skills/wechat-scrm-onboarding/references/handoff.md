@@ -51,6 +51,16 @@ python3 "$ONBOARD" resume --tenant T1 --account W1
 
 待发稿 `draft.json` 包含相同的前六个字段，可以另含老板摘要和内部记录。有附件时，`attachments` 数组按最终顺序列出各文件，每项只有 `path`（项目内相对路径）和 `sha256`（文件字节的小写十六进制摘要）。草稿和审批文件分别来自已核准的不同来源。
 
+**有图先看图。** 按[逐图核对](visual-review.md)查看最终图片，核对主体、用途、图中文字和正文。由 Agent 完成记录，客户无需填表。待发稿和审批都需包含一致的 `subject` 与 `purpose`。只有旧版文件摘要、看不到原图、无可靠图审记录或任一张图有疑问时，保留草稿并指出问题，不输出顾客载荷。
+
+带图时执行以下命令。
+
+```bash
+python3 -B "$ONBOARD" payload draft.json approved.json --visual-review visual.json
+```
+
+纯文字且 `attachments` 为空数组时沿用以下命令。
+
 ```bash
 python3 "$ONBOARD" payload draft.json approved.json
 ```

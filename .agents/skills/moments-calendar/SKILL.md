@@ -10,6 +10,8 @@ license: MIT
 
 本场景停止条件：无据比例、证言或强承诺不进入发布稿，过期价格与未知库存先核实。提交前核对终稿事实和授权；提交后及排期到期分别回读原任务，不能将排期保存称为发布。参照[无据复购率](../private-domain-ops/references/failure-cases.md#case-01)、[营销承诺](../private-domain-ops/references/failure-cases.md#case-05)、[排期与发布](../private-domain-ops/references/failure-cases.md#case-06)。
 
+带图内容先看实际画面。旧帖可参考写法与构图，不默认复用为待发素材。交付顾客预览、发送、排期或换图前，按[逐图核对](../wechat-scrm-onboarding/references/visual-review.md)检查每张图的主体、用途、图中文字和审批版本。无法看清、图文冲突或改图后未复核，停在草稿。先找现有合适素材或给拍摄建议，只补问缺失的一项。
+
 只要试写、按旧风格写稿或做多日草案时，先读[上岗说明书第 09 节](../wechat-scrm-onboarding/references/scrm-onboarding-manual.md)。按要求写足天数，缺日期用第几天并标建议时段。没有已获准读取的偏好小卡就请用户补卡或例子，不声称记得。用户说“像我”只确认文风。草案不要求先连接后台，不提交排期。
 
 ## 准备正式排期时

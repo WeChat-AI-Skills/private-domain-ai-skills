@@ -101,12 +101,20 @@ class Onboarding142Tests(unittest.TestCase):
     def payload(self, draft, approval, expected=0):
         (self.project / "draft.json").write_text(json.dumps(draft))
         (self.project / "approval.json").write_text(json.dumps(approval))
-        return self.cli("payload", "draft.json", "approval.json", expected=expected)
+        options = ("--visual-review", "visual.json") if (self.project / "visual.json").exists() else ()
+        return self.cli("payload", "draft.json", "approval.json", *options, expected=expected)
 
     def test_i06_different_host_metadata_same_audience_payload(self):
-        path = self.project / "tea.jpg"
-        path.write_bytes(b"synthetic")
-        self.draft["attachments"] = [{"path": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}]
+        path = self.project / "dish.png"
+        shutil.copyfile(install_skills.ROOT / "docs/fixtures/scrm-v1.4.0/post2.png", path)
+        image = {"path": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+        self.draft.update(subject="蓝边小碟", purpose="回顾旧帖", attachments=[image],
+                          customer_text="还记得这张蓝边小碟的旧帖吗？")
+        review = {k: v for k, v in self.draft.items() if k != "attachments"}
+        review.update(reviewer="synthetic", images=[dict(
+            image, viewed=True, observed_subject="蓝边小碟", evidence="米色底上白色圆形小碟有蓝色外沿",
+            purpose_match=True, visible_text="小铺 · 旧帖 02\n蓝边的小碟子。\n留给两块桂花糕。", text_match=True)])
+        (self.project / "visual.json").write_text(json.dumps(review))
         approval = dict(self.draft, status="approved")
         for metadata in ({}, {"internal_notes": "自评 92 分", "owner_summary": "拟发送"}):
             self.assertEqual(self.payload(dict(self.draft, **metadata), approval),

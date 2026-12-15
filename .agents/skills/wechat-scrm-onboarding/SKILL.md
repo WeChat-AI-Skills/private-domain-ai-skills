@@ -9,6 +9,8 @@ description: 收到 SCRM 上岗说明书、首次使用五项菜单、重开项�
 
 本场景停止条件：安装成功、菜单可见和校验脚本通过均不证明真实工具已适配或有执行权限。只读上岗不通过试发、删除或全量导出来验证能力；高敏读取仍核对具体范围，缺入口交付缺口。参照[客户资料范围](../private-domain-ops/references/failure-cases.md#case-09)、[能力与执行证据](../private-domain-ops/references/failure-cases.md#case-10)。
 
+带图内容先看实际画面。旧帖可参考写法与构图，不默认复用为待发素材。交付顾客预览、发送、排期或换图前，按[逐图核对](references/visual-review.md)检查每张图的主体、用途、图中文字和审批版本。无法看清、图文冲突或改图后未复核，停在草稿。先找现有合适素材或给拍摄建议，只补问缺失的一项。
+
 ## 先看用户这次想做什么
 
 收到说明书、首次调用未指定任务或要从旧朋友圈开始写稿时，读随包的 [SCRM 上岗说明书 V2.1](references/scrm-onboarding-manual.md)。按原章节号定位。
