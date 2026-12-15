@@ -1,6 +1,6 @@
 {
   "schema_version": "skill-tree/1.0",
-  "package_version": "1.3.1",
+  "package_version": "1.4.0",
   "classification_note": "产品七域为本文件的 domain_id；manifest.json registry 1.0 的 domain 为旧登记分类，仅用于兼容。",
   "domains": [
     {
@@ -8,7 +8,7 @@
       "label": "上岗与编排",
       "order": 1,
       "owner_agent": "operations-agent",
-      "purpose": "确认环境与授权，把目标变成可核对的任务。",
+      "purpose": "按说明书引导首次对话，按任务核对环境与授权。",
       "inputs": "企业入口、账号、业务资料、任务目标",
       "example_prompt": "只读检查我提供的环境，列出可做任务、缺口和接管方式。"
     },
@@ -26,7 +26,7 @@
       "label": "发朋友圈",
       "order": 3,
       "owner_agent": "content-agent",
-      "purpose": "准备图文与排期，并核对实际发布结果。",
+      "purpose": "看旧帖试写、准备多日草案与排期，核对实际发布结果。",
       "inputs": "商品事实、素材、账号、时间与规则",
       "example_prompt": "依据已核对资料准备一条朋友圈草稿，先不发布。"
     },
@@ -205,7 +205,7 @@
       "required_capabilities": [],
       "live_status": "not_verified",
       "gap": "使用客户事实与业务时区",
-      "acceptance": "主题、账号、时间、正文及素材版本明确"
+      "acceptance": "草案写足所需天数，正式排期明确主题、账号、时间、正文及素材版本"
     },
     {
       "id": "MOM-02",

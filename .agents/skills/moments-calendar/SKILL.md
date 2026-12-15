@@ -1,6 +1,6 @@
 ---
 name: moments-calendar
-description: 将微信私域营销目标转为朋友圈内容、素材需求和排期方案，核对商品依据、账号、时间与确认版本，再衔接 SCRM 排期及结果核验。
+description: 按旧朋友圈截图试写文案、拟多日草案，或将微信私域营销目标转为朋友圈内容、素材需求和排期方案，核对商品依据、账号、时间与确认版本，再衔接 SCRM 排期及结果核验。
 license: MIT
 ---
 
@@ -9,6 +9,10 @@ license: MIT
 接令时按[A卷上岗原则](../private-domain-ops/references/a-volume-onboarding.md)核对事实、真实问题与失败路径；按风险调整留证，同一任务复用已完成判断与有效授权。
 
 本场景停止条件：无据比例、证言或强承诺不进入发布稿，过期价格与未知库存先核实。提交前核对终稿事实和授权；提交后及排期到期分别回读原任务，不能将排期保存称为发布。参照[无据复购率](../private-domain-ops/references/failure-cases.md#case-01)、[营销承诺](../private-domain-ops/references/failure-cases.md#case-05)、[排期与发布](../private-domain-ops/references/failure-cases.md#case-06)。
+
+只要试写、按旧风格写稿或做多日草案时，先读[上岗说明书第 09 节](../wechat-scrm-onboarding/references/scrm-onboarding-manual.md)。按要求写足天数，缺日期用第几天并标建议时段。没有已获准读取的偏好小卡就请用户补卡或例子，不声称记得。用户说“像我”只确认文风。草案不要求先连接后台，不提交排期。
+
+## 准备正式排期时
 
 输入：营销目标、客群、商品或活动资料、店铺语气、授权账号、素材和现有排期。
 

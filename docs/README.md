@@ -1,10 +1,11 @@
 # 文档入口
 
-- 客户开始：[SCRM 上岗说明书 · Codex 新手引导试用版 V2.1](scrm-onboarding-manual.md)（可直接发给 Codex）· [安装与首次使用](quickstart.md) → [七类能力与 28 节点](skill-tree-overview.md) → [当前验证范围](capability-status.md)。
+- 客户开始：[SCRM 上岗说明书 · Codex 新手引导试用版 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)（可直接发给 Codex）· [安装与首次使用](quickstart.md) → [七类能力与 28 节点](skill-tree-overview.md) → [当前验证范围](capability-status.md)。
+- v1.4.0 保留 16 项技能。[说明书与技能对照](scrm-manual-coverage.md) · [安装及五个合成场景](verification-v1.4.0.md) · [旧说明书入口](scrm-onboarding-manual.md)。
 - Agent 开始：[总控技能](../.agents/skills/private-domain-ops/SKILL.md) → [机器目录](../.agents/skills/private-domain-ops/references/catalog/skill-tree.json) → 相关角色与技能 → [随包演练](../.agents/skills/private-domain-ops/references/examples/first-task.md)。
 - 开发维护：[仓库规则](../AGENTS.md) → [角色与系统架构](architecture.md) → [迭代路线](iteration-roadmap.md) → [版本记录](../CHANGELOG.md)。
 - 系统接入：[SCRM 首次使用](scrm-quickstart.md)、[客户环境卡](../.agents/skills/wechat-scrm-onboarding/references/customer-setup.md)、[接入说明](tool-contract.md)、[授权边界](boundaries.md)。
-- 版本验证：[v1.3.1](verification-v1.3.1.md)、[v1.3.0](verification-v1.3.0.md)、[v1.2.2](verification-v1.2.2.md)、[v1.2.1](verification-v1.2.1.md)、[v1.2.0](verification-v1.2.0.md)、[v1.1.1](verification-v1.1.1.md)、[v1.1.0](verification-v1.1.0.md)、[v1.0.0](verification-v1.0.0.md)。历史记录保留当时范围。
+- 历史版本验证　[v1.3.1](verification-v1.3.1.md)、[v1.3.0](verification-v1.3.0.md)、[v1.2.2](verification-v1.2.2.md)、[v1.2.1](verification-v1.2.1.md)、[v1.2.0](verification-v1.2.0.md)、[v1.1.1](verification-v1.1.1.md)、[v1.1.0](verification-v1.1.0.md)、[v1.0.0](verification-v1.0.0.md)。历史记录保留当时范围。
 
 - [A卷上岗原则](../.agents/skills/private-domain-ops/references/a-volume-onboarding.md)：客户 Agent 的三关与风险分级。
 

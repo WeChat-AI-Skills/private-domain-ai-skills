@@ -132,6 +132,7 @@ def preflight(target: Path, version: str, sources: dict[str, Path], update: bool
     if removed:
         raise ValueError(f"This version omits installed skills; review migration before replacing: {sorted(removed)}")
     new = {name: hashes(source) for name, source in sources.items()}
+    changes = []
     for name in sources:
         dest = target / name
         if dest.is_symlink():
@@ -139,10 +140,25 @@ def preflight(target: Path, version: str, sources: dict[str, Path], update: bool
         if dest.exists():
             if name not in old:
                 raise ValueError(f"Existing unmanaged skill was preserved: {dest}")
-            if hashes(dest) != old[name]:
-                raise ValueError(f"Local modifications were preserved: {dest}")
+            expected, actual = old[name], hashes(dest)
+            if not isinstance(expected, dict):
+                raise ValueError(f"Invalid receipt for skill: {name}")
+            # Compare against the receipt, not the incoming release. Never print file contents.
+            for path in sorted(expected.keys() | actual.keys()):
+                if path not in expected:
+                    kind = "added"
+                elif path not in actual:
+                    kind = "deleted"
+                elif actual[path] != expected[path]:
+                    kind = "modified"
+                else:
+                    continue
+                display = path if path.isprintable() else repr(path)
+                changes.append(f"{kind}: {name}/{display}")
         elif name in old:
             raise ValueError(f"Managed skill is missing; inspect the installation: {dest}")
+    if changes:
+        raise ValueError(f"Local modifications were preserved: {target}\n" + "\n".join(changes))
     unchanged = bool(previous) and previous.get("version") == version and old == new
     if previous and not unchanged and not update:
         raise ValueError("Installed version differs; review the changelog, then use --update")

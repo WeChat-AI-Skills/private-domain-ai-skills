@@ -2,7 +2,7 @@
 
 # 01 上岗与编排
 
-确认环境与授权，把目标变成可核对的任务。
+按说明书引导首次对话，按任务核对环境与授权。
 
 主责角色：[运营 Agent](../../.agents/skills/private-domain-ops/references/agents/operations-agent.md)。
 

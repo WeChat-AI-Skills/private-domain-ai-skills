@@ -8,10 +8,12 @@
 
 ## 2. 取得固定版本
 
-可从 [v1.3.1 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.3.1)下载完整 ZIP 与 SHA256SUMS.txt。ZIP 解压后同样运行下列检查和安装命令；使用 Git 时，在客户选定的本地目录执行：
+可从 [v1.4.0 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.0)下载 `private-domain-ai-skills-v1.4.0.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
+
+用 Git 获取并首次安装时，在客户选定的目录执行以下命令。
 
 ```bash
-git clone --branch v1.3.1 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
+git clone --branch v1.4.0 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
 cd private-domain-ai-skills
 python3 scripts/check_all.py
 ./install.sh --dry-run
@@ -34,7 +36,9 @@ python3 scripts/check_all.py
 
 下一轮对话或重载宿主后，要求 Agent 列出已识别技能及实际路径，检查是否与 [manifest.json](../manifest.json) 的 16 项一致。能读取文件不等于宿主已加载。
 
-首条上岗指令：
+从已安装的 `wechat-scrm-onboarding/SKILL.md` 打开同一技能下的 `references/scrm-onboarding-manual.md`。这是[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)的完整正文。只发说明书可从五项菜单开始，也可以跳过菜单直接写稿。安装核对到这里就可以结束。
+
+需要连接后台时，可另行发出只读上岗指令。
 
 > 使用 $wechat-scrm-operator，复用我已提供的企业入口与业务资料，检查实际可用控制工具及已登录会话，只读核对当前企业、工作号、权限和可用功能。列出可推进任务与缺口。仅本次安装/上岗请求不发送、排期、邀请或修改业务数据。
 
@@ -47,6 +51,8 @@ python3 scripts/check_all.py
 先用[合成示例](../examples/README.md)检查输出。随后选一个小任务，例如一条朋友圈：确认最终图文、测试账号、时间与时区 → 明确提交授权 → 查原任务 → 到期查逐账号结果。只有排期成功时，报告“已排期”。
 
 ## 5. 后续更新与回退
+
+**v1.3.1 → v1.4.0**　原 16 项技能保持同名同路径。备份技能目录及安装回执，在新版完整包中执行下方两步。遇到 `added`、`modified`、`deleted` 时，按列出的文件路径比较客户副本与上次安装内容。先保留本地改动，整批停止，不能删除回执或强制覆盖。更新成功后按第 3 节从安装副本打开说明书。回退可在独立目录恢复旧备份，核对后切换，保留工作区资料。见[本版验证](verification-v1.4.0.md)。
 
 阅读新版本 CHANGELOG，在另一目录检出该版本并先验证，再对同一安装目标执行：
 

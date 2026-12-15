@@ -2,7 +2,7 @@
 
 # 03 发朋友圈
 
-准备图文与排期，并核对实际发布结果。
+看旧帖试写、准备多日草案与排期，核对实际发布结果。
 
 主责角色：[内容 Agent](../../.agents/skills/private-domain-ops/references/agents/content-agent.md)。
 
@@ -14,7 +14,7 @@
 
 | 节点 | 能力 | 主责角色 | 当前方法覆盖 | 可复用技能 | 结果要求与缺口 |
 | --- | --- | --- | --- | --- | --- |
-| MOM-01 | 选题与排期 | 内容 Agent | 已有方法/脚本 | [moments-calendar](../../.agents/skills/moments-calendar/SKILL.md) | 主题、账号、时间、正文及素材版本明确；使用客户事实与业务时区 |
+| MOM-01 | 选题与排期 | 内容 Agent | 已有方法/脚本 | [moments-calendar](../../.agents/skills/moments-calendar/SKILL.md) | 草案写足所需天数，正式排期明确主题、账号、时间、正文及素材版本；使用客户事实与业务时区 |
 | MOM-02 | 生成图文素材 | 内容 Agent | 部分覆盖 | [moments-calendar](../../.agents/skills/moments-calendar/SKILL.md) | 成品、素材需求和占位内容分别标明；图片生成与素材获取按环境接入 |
 | MOM-03 | 发布朋友圈 | 内容 Agent | 已有方法/脚本 | [wechat-scrm-moments](../../.agents/skills/wechat-scrm-moments/SKILL.md)、[wechat-scrm-operator](../../.agents/skills/wechat-scrm-operator/SKILL.md) | 逐账号查实际发布，排期不计发布成功；提供本套SCRM图文页面操作档案；实际提交与到期发布仍需客户环境验证 |
 | MOM-04 | 跟进评论与私信 | 内容 Agent | 部分覆盖 | [wechat-scrm-friend-message](../../.agents/skills/wechat-scrm-friend-message/SKILL.md)、[customer-intake](../../.agents/skills/customer-intake/SKILL.md) | 核对对象、授权与回复结果；评论读取与身份衔接待适配 |

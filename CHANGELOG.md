@@ -1,5 +1,12 @@
 # 版本记录
 
+## v1.4.0 — 2026-12-15
+
+- [SCRM 上岗说明书 V2.1](.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md) 随 `wechat-scrm-onboarding` 安装，原文和章节顺序不变。旧文档地址保留入口。
+- 总控、上岗与朋友圈方案可按任务进入五项菜单、看截图试写或准备多日草案。“像我”只确认写法。保留原任务修改规则及高风险操作的审查与签核要求。
+- 保留 16 项技能名称和路径、安装回执及任务契约。升级遇到本地文件变更时，列出新增、修改和删除路径，整批停止，不输出文件内容。
+- [逐节对照](docs/scrm-manual-coverage.md)列出原有能力、补充指引及两处待确认差异。客户现场状态仍为 `not_verified`。见[安装与合成验证](docs/verification-v1.4.0.md)。
+
 ## 文档更新 — 2026-12-15
 
 - 新增 [SCRM 上岗说明书｜Codex 新手引导试用版 V2.1](docs/scrm-onboarding-manual.md)。客户把说明书发给 Codex，没有指定其他任务时，Codex 读完主动打招呼，从客户想做的事开始，每次只问一个问题。
