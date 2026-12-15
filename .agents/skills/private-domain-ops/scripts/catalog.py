@@ -20,7 +20,8 @@ def load(base: Path = BASE) -> dict:
 def lookup(data: dict, kind: str, value: str | None = None) -> dict:
     if kind == "overview":
         return {"package_version": data["tree"]["package_version"], "domains": data["tree"]["domains"],
-                "skill_count": len(data["tree"]["skills"]), "runtime_status": data["agents"]["runtime_status"]}
+                "skill_count": len(data["tree"]["skills"]), "runtime_status": data["agents"]["runtime_status"],
+                "project_default": data["agents"]["project_default"]}
     source, rows = {"domain": ("tree", "domains"), "node": ("tree", "nodes"),
                     "role": ("agents", "agents"), "workflow": ("workflows", "workflows")}[kind]
     entry = next((row for row in data[source][rows] if row["id"] == value), None)
@@ -31,6 +32,8 @@ def lookup(data: dict, kind: str, value: str | None = None) -> dict:
         result["nodes"] = [n for n in data["tree"]["nodes"] if n["domain_id"] == value]
         result["primary_skills"] = [s for s in data["tree"]["skills"] if s["primary_domain"] == value]
     elif kind == "role":
+        result["project_default"] = data["agents"]["project_default"]
+        result["runtime_status"] = data["agents"]["runtime_status"]
         result["profile_base"] = str(BASE / "references/catalog")
         result["profile_path"] = str((BASE / "references/catalog" / entry["profile"]).resolve())
     return result

@@ -1,5 +1,11 @@
 # 版本记录
 
+## v1.4.1 — 2026-12-15
+
+- [模型与 Agent](docs/architecture.md#模型与-agent)列出 Codex 中的项目默认模型 GPT-6.3 Astra（`gpt-6.3-astra`），说明它如何参与客户判断、内容创作和任务核对。
+- 角色登记、目录概览和单个角色查询增加 `project_default`。环境卡另记当前会话显示的模型。安装和升级保留用户配置。
+- 保留全部 16 项技能的名称和路径、说明书 V2.1 正文、原任务契约与权限范围。[升级与验证记录](docs/verification-v1.4.1.md)。
+
 ## v1.4.0 — 2026-12-15
 
 - [SCRM 上岗说明书 V2.1](.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md) 随 `wechat-scrm-onboarding` 安装，原文和章节顺序不变。旧文档地址保留入口。

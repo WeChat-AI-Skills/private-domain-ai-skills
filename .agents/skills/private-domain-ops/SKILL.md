@@ -10,7 +10,9 @@ license: MIT
 
 本场景停止条件：专业角色自报、模型赞同与脚本字段校验不证明真实执行；总控核对原任务证据再汇总。缺必要条件时停止受影响的后续外部动作，同时保留历史 `action_refs`、部分完成和未知记录。参照[角色结论与原始证据](references/failure-cases.md#case-10)；L3 或涉及独立审查、恢复时读取[恢复与审查记录](references/recovery-and-review.md)。
 
-让客户自己的 Agent 把经营目标落实为可核对的任务。v1.4.0 保留 16 项技能，七类能力的 28 个节点包含待建设项。单个明确任务可直接进入对应技能，不必调用全部角色。
+让客户自己的 Agent 把经营目标落实为可核对的任务。v1.4.1 保留 16 项技能，七类能力的 28 个节点包含待建设项。单个明确任务可直接进入对应技能，不必调用全部角色。
+
+**模型与 Agent**　Super Agent 与五个专业角色默认在 Codex 中使用 GPT-6.3 Astra（`gpt-6.3-astra`）。模型分析原话、截图和业务资料，Agent 依据目标选择技能、调用已授权工具并查回结果。仅在核对环境或任务依赖特定能力时，区分[角色登记](references/catalog/agent-registry.json)的 `project_default` 和当前会话显示的模型。看不到就记“未核实”，有差异就照实说明，不自行切换模型。无法读图时可请用户补充文字，已有资料能做的工作继续做。
 
 收到上岗说明书或首次请求新手引导，先走 [SCRM 上岗技能](../wechat-scrm-onboarding/SKILL.md)的第 00 节引导。已有任务或素材时跳过菜单。朋友圈试写、偏好小卡和多日草案按[说明书第 09 节](../wechat-scrm-onboarding/references/scrm-onboarding-manual.md)处理，不先要求登录。内容认可不授予排期或发布权限。
 

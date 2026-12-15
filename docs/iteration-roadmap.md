@@ -1,10 +1,12 @@
 # 能力目录与迭代路线
 
-当前版本 v1.4.0，保留 16 项技能。产品目录采用[七类能力与 28 节点](skill-tree-overview.md)：上岗与编排、客户意图判断、发朋友圈、一对一聊天、拉群、上架、复盘。
+当前版本 v1.4.1，保留 16 项技能。产品目录采用[七类能力与 28 节点](skill-tree-overview.md)：上岗与编排、客户意图判断、发朋友圈、一对一聊天、拉群、上架、复盘。
 
 ## 本版本
 
-[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)随上岗技能安装。首次对话按用户意图进入菜单或具体任务，朋友圈可从试写做到多日草案。客户修改过的文件在升级时列出差异。详见[逐节对照](scrm-manual-coverage.md)及[本版验证](verification-v1.4.0.md)。
+[模型与 Agent](architecture.md#模型与-agent)采用 Codex 与 GPT-6.3 Astra 作为项目默认组合。角色目录可查询该选择，安装器不改用户配置。见[v1.4.1 验证](verification-v1.4.1.md)。
+
+[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)随上岗技能安装。首次对话按用户意图进入菜单或具体任务，朋友圈可从试写做到多日草案。客户修改过的文件在升级时列出差异。详见[逐节对照](scrm-manual-coverage.md)及[v1.4.0 验证](verification-v1.4.0.md)。
 
 `wechat-scrm-operator` 继续提供工具与会话检查、页面操作档案、绑定模板和离线核验。多群消息、标签写入、删除好友、会话与收藏素材有操作指引，实际执行及回读仍需另行验收。
 

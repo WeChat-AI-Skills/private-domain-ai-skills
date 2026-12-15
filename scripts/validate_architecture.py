@@ -34,6 +34,9 @@ def validate(data: dict, names: set[str], base: Path = OPS) -> list[str]:
     domains, nodes, roles, skills = tree["domains"], tree["nodes"], registry["agents"], tree["skills"]
     check([d["id"] for d in domains] == DOMAIN_IDS and [d["order"] for d in domains] == list(range(1, 8)), "seven domains/order differ")
     check(len(roles) == 6 and {r["id"] for r in roles} == ROLE_IDS, "roles must be one root plus five specialists")
+    check(registry.get("project_default") == {
+        "host": "Codex", "model": "GPT-6.3 Astra", "model_id": "gpt-6.3-astra"
+    }, "project_default must match the published Codex model")
     check(registry.get("root_agent") == "super-agent", "wrong root agent")
     check(registry.get("runtime_status") == "role_contract_only", "runtime claims require separate host evidence")
     check(len(skills) == len(names) and {s["id"] for s in skills} == names, "catalog skills differ from installation")

@@ -1,10 +1,10 @@
 # 客户 Codex 连接与操作 SCRM
 
-当前版本 v1.4.0，共 16 项技能。随包的[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)覆盖新手对话和操作指引。客户现场未验证。
+当前版本 v1.4.1，共 16 项技能。随包的[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)覆盖新手对话和操作指引。客户现场未验证。
 
 ## 安装后从这里开始
 
-先按[安装说明](quickstart.md)安好固定版本并核对 Codex 识别。把说明书交给 Agent 或调用 `$wechat-scrm-onboarding`。只发说明书时从第 00 节的五项菜单开始，已有任务或素材就直接处理。例子如下。
+先按[安装说明](quickstart.md)安装并核对 Codex 识别。项目默认模型为 GPT-6.3 Astra，按需[核对当前选择](quickstart.md#确认当前模型)。把说明书交给 Agent 或调用 `$wechat-scrm-onboarding`。只发说明书时从第 00 节的五项菜单开始，已有任务或素材就直接处理。例子如下。
 
 > 我选 1。按这两条旧朋友圈的语气试写一条，给一句配图建议。先不发布。
 
@@ -38,7 +38,7 @@ Agent 按实际菜单定位“发表朋友圈”，检查上传完成和日期�
 
 ## 支持与验证范围
 
-| 项目 | v1.4.0 交付 | 使用时还需确认 |
+| 项目 | 本版操作范围 | 使用时还需确认 |
 | --- | --- | --- |
 | 第 00、09 节 · 首次对话与朋友圈试写 | 菜单、看图试写、偏好卡、多日草案 | 仅合成演练，正式排期另核授权 |
 | 第 04 节 · 多群定时消息 | 有操作指引，现场未验证 | 群标识、发言权限、受众排除、逐群结果 |
@@ -70,4 +70,4 @@ Agent 按实际菜单定位“发表朋友圈”，检查上传完成和日期�
 
 16 项版本不能直接用 15 项旧包覆盖降级，安装器会保护性拒绝。升级前保留完整原副本与回执；回退时在独立目录恢复旧副本或安装旧包，核对宿主识别后切换目录，避免同时加载同名技能。客户工作区数据与新契约记录不随降级转换。
 
-[SCRM 技能入口](../.agents/skills/wechat-scrm-operator/SKILL.md) · [验证范围](verification-v1.4.0.md) · [返回安装说明](quickstart.md)
+[SCRM 技能入口](../.agents/skills/wechat-scrm-operator/SKILL.md) · [本版验证](verification-v1.4.1.md) · [上岗对话演练](verification-v1.4.0.md) · [返回安装说明](quickstart.md)

@@ -2,6 +2,11 @@
   "schema_version": "agent-registry/1.0",
   "root_agent": "super-agent",
   "runtime_status": "role_contract_only",
+  "project_default": {
+    "host": "Codex",
+    "model": "GPT-6.3 Astra",
+    "model_id": "gpt-6.3-astra"
+  },
   "agents": [
     {
       "id": "super-agent",

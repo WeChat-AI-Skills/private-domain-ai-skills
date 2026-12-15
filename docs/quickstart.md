@@ -6,14 +6,20 @@
 
 技能安装完成后，使用客户自己的 SCRM 会话及业务工具配置；业务凭据通过对应受控入口提供，不需要交给 GitHub。
 
+### 确认当前模型
+
+本项目默认用 **Codex + GPT-6.3 Astra**（`gpt-6.3-astra`）。在 Codex 桌面端打开输入框下方的模型与推理选项。如果看到 Power 滑杆，可在 Advanced（高级）里查看具体模型。希望使用项目默认模型时，可在列表中选择 GPT-6.3 Astra。见 [OpenAI 模型选择指南](https://learn.chatgpt.com/docs/models)。
+
+安装器只复制技能和安装回执，不更改 Codex 配置。核对时把项目默认与会话所选模型分开记录。若选项不可用，说明差异。若无法查看当前选择，记“未核实”。读图、文件、浏览器等按任务需要单独核实，能完成的文字工作可以继续。
+
 ## 2. 取得固定版本
 
-可从 [v1.4.0 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.0)下载 `private-domain-ai-skills-v1.4.0.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
+可从 [v1.4.1 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.1)下载 `private-domain-ai-skills-v1.4.1.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
 
 用 Git 获取并首次安装时，在客户选定的目录执行以下命令。
 
 ```bash
-git clone --branch v1.4.0 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
+git clone --branch v1.4.1 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
 cd private-domain-ai-skills
 python3 scripts/check_all.py
 ./install.sh --dry-run
@@ -52,7 +58,9 @@ python3 scripts/check_all.py
 
 ## 5. 后续更新与回退
 
-**v1.3.1 → v1.4.0**　原 16 项技能保持同名同路径。备份技能目录及安装回执，在新版完整包中执行下方两步。遇到 `added`、`modified`、`deleted` 时，按列出的文件路径比较客户副本与上次安装内容。先保留本地改动，整批停止，不能删除回执或强制覆盖。更新成功后按第 3 节从安装副本打开说明书。回退可在独立目录恢复旧备份，核对后切换，保留工作区资料。见[本版验证](verification-v1.4.0.md)。
+**v1.4.0 → v1.4.1**　保留 16 项技能的名称、目录和说明书正文。备份原目录和安装回执，在新版包中对同一目标执行下方两步。更新后从已安装的 `private-domain-ops` 目录运行 `python3 scripts/catalog.py --role super-agent`，核对 `project_default.model_id` 为 `gpt-6.3-astra`。需要回退时，在独立目录恢复原备份并核对后再切换。[本版验证](verification-v1.4.1.md)。
+
+**v1.3.1 → v1.4.0**　原 16 项技能保持同名同路径。备份技能目录及安装回执，在新版完整包中执行下方两步。遇到 `added`、`modified`、`deleted` 时，按列出的文件路径比较客户副本与上次安装内容。先保留本地改动，整批停止，不能删除回执或强制覆盖。更新成功后按第 3 节从安装副本打开说明书。回退可在独立目录恢复旧备份，核对后切换，保留工作区资料。见[v1.4.0 验证](verification-v1.4.0.md)。
 
 阅读新版本 CHANGELOG，在另一目录检出该版本并先验证，再对同一安装目标执行：
 

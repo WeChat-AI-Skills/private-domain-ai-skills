@@ -6,7 +6,21 @@
 
 WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Agent 技能**。用自己的 Codex 接待咨询、整理档案、安排跟进、写朋友圈、做活动邀约和复盘。
 
-[看三个场景](#三个日常场景)　·　[查 16 项技能](#16-项可安装技能)　·　[看技能树](#技能树总览)　·　[开始安装](#给客户-agent-的安装指令)　·　[版本更新](#版本更新)
+**默认运行环境**　Codex　·　**默认模型**　GPT-6.3 Astra　·　**任务分工**　Super Agent 与五个专业角色
+
+[模型与 Agent](#模型与-agent)　·　[看三个场景](#三个日常场景)　·　[查 16 项技能](#16-项可安装技能)　·　[看技能树](#技能树总览)　·　[开始安装](#给客户-agent-的安装指令)　·　[版本更新](#版本更新)
+
+## 模型与 Agent
+
+> “这两张是我以前发的朋友圈。照这个语气写三天，每天一条，先别发。”
+
+**模型分析素材。** GPT-6.3 Astra 可以一起读文字和截图，比较两条旧帖怎么开头、句子有多长、图片和文案怎么配合。旧帖里出现过的价格、库存和活动，需要用这次的资料重新核实。
+
+**Agent 负责交付。** Super Agent 在 Codex 里选用朋友圈内容技能，交付三条草稿和配图建议。“先别发”就停在草稿。以后要排期，再核对账号、受众、时间与授权，提交后查回原任务。
+
+本项目默认选用 **GPT-6.3 Astra**（`gpt-6.3-astra`）。安装技能会保留你的模型设置，当前选择以 Codex 会话为准。
+
+[模型能力与角色分工](docs/architecture.md#模型与-agent) · [在 Codex 里确认模型](docs/quickstart.md#确认当前模型) · [OpenAI 模型说明](https://openai.com/index/introducing-gpt-6-3-astra/)
 
 ## 三个日常场景
 
@@ -110,7 +124,7 @@ WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Ag
 
 把下面这段话交给自己的 Codex。
 
-> 请阅读 https://github.com/WeChat-AI-Skills/private-domain-ai-skills 的 README 和 docs/quickstart.md，安装或升级到固定版本 v1.4.0 的完整 16 项技能。保留我已有的技能和修改，有冲突就停止并列出差异。核对 Codex 是否识别这 16 项，并从 wechat-scrm-onboarding/SKILL.md 打开随包的《SCRM 上岗说明书 V2.1》。只安装和核对，不连接业务后台、发送、排期或启用自动化。
+> 请阅读 https://github.com/WeChat-AI-Skills/private-domain-ai-skills 的 README 和 docs/quickstart.md，安装或升级到固定版本 v1.4.1 的完整 16 项技能。项目默认在 Codex 中使用 GPT-6.3 Astra。请单独列出当前会话所选模型，看不到就写“未核实”，保留我的模型设置。保留我已有的技能和修改，有冲突就停止并列出差异。核对 Codex 是否识别这 16 项，并从 wechat-scrm-onboarding/SKILL.md 打开随包的《SCRM 上岗说明书 V2.1》。只安装和核对，不连接业务后台、发送、排期或启用自动化。
 
 公开浏览、克隆和下载无需 GitHub 登录。首个适配宿主是 Codex，其他宿主需分别核对技能目录、识别和使用结果。安装包不包含业务账号。安装后可从[合成演练](examples/README.md)开始，写稿无需登录 SCRM。
 
@@ -135,6 +149,12 @@ WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Ag
 [授权与数据边界](docs/boundaries.md) · [授权与执行规则](.agents/skills/private-domain-ops/references/authorization.md) · [恢复与审查约定](.agents/skills/private-domain-ops/references/recovery-and-review.md) · [10 个失败案例](.agents/skills/private-domain-ops/references/failure-cases.md)
 
 ## 版本更新
+
+### v1.4.1 · 模型与 Agent
+
+2026-12-15 · 在首页和安装包里标明默认模型 GPT-6.3 Astra。现在可从[角色目录](.agents/skills/private-domain-ops/references/catalog/agent-registry.json)查询六个角色共用的项目默认值。16 项技能的名称和路径、上岗说明书正文及授权范围保持不变。
+
+[安装与升级](docs/quickstart.md) · [查看验证记录](docs/verification-v1.4.1.md)
 
 ### v1.4.0 · SCRM 上岗说明书与朋友圈试写
 

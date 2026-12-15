@@ -1,10 +1,27 @@
 # 角色与系统架构
 
-v1.2.0 将七类产品能力、角色职责与实际技能分开登记。客户需求、意图和体验是任务起点；能力目录负责发现，技能负责方法，真实工具负责操作，原系统证据说明结果。
+## 模型与 Agent
+
+**本项目的 Super Agent 和五个专业角色默认在 Codex 中使用 GPT-6.3 Astra**（`gpt-6.3-astra`）。模型负责理解资料和推理，Codex 提供会话与可用工具。Agent 按目标选择技能、判断何时需要人接手，并对照原始记录交付结果。技能把团队的业务规则、核对步骤和停止条件写清楚。
+
+| 模型能力 | 用在私域工作里 | Agent 还要核对什么 |
+| --- | --- | --- |
+| 结合多份资料推理 | 读咨询和商品表，分清“预算 500 左右”和“最高 500” | 保留原话。库存、价格和送达日要查对应记录 |
+| 理解图片和文字 | 比较旧帖的语气和构图，按天写稿并建议配图 | 核对新素材的授权和时效。只要草稿就不排期 |
+| 理解音频和视频 | 在支持附件的会话中，从获准使用的试穿片段提取讲解要点 | 核对商品和原片。功能可用性取决于当前会话，未经核实的卖点不写进文案 |
+| 使用工具处理多步任务 | 对照邀请名单、任务回执和群成员记录，找出差异 | 用已授权的工具按原任务和成员标识回查。发了邀请、实际入群分开统计 |
+
+这些是使用示例。模型能分析资料，实际读取后台、写入或联系客户仍取决于已接入的工具、会话权限和业务授权。音视频理解不增加 SCRM 媒体发送功能。见 [OpenAI 模型介绍](https://openai.com/index/introducing-gpt-6-3-astra/)和[当前验证范围](capability-status.md)。
+
+**怎么确认用的是哪个模型？** [角色登记](../.agents/skills/private-domain-ops/references/catalog/agent-registry.json)的 `project_default` 供人和 Agent 查阅。安装后在 `private-domain-ops` 目录运行 `python3 scripts/catalog.py` 或 `python3 scripts/catalog.py --role super-agent` 即可读取。脚本只读随包目录。当前会话所选模型请在 [Codex 中核对](quickstart.md#确认当前模型)，看不到就记“未核实”。
+
+## 角色分工
 
 ```mermaid
 flowchart TD
     C[客户需求与服务目标] --> S[Super Agent]
+    M[项目默认模型 GPT-6.3 Astra] -.-> H[Codex 会话与可用工具]
+    H --> S
     S --> O[运营 Agent]
     S --> N[内容 Agent]
     S --> U[客户 Agent]
