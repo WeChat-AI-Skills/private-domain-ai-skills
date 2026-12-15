@@ -4,11 +4,13 @@
 
 **把销冠的判断，变成团队可执行的技能。**
 
-WeChat-AI-Skills 给做微信私域的老板、客服和运营团队提供 16 项可安装的 Agent 技能。从接住一条咨询，到整理客户档案、安排跟进、写朋友圈、邀请进群，再到核对结果和复盘，团队可以在自己的 Codex 里按需使用。
+WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Agent 技能**。用自己的 Codex 接待咨询、整理档案、安排跟进、写朋友圈、做活动邀约和复盘。
 
 [看三个场景](#三个日常场景)　·　[查 16 项技能](#16-项可安装技能)　·　[看技能树](#技能树总览)　·　[开始安装](#给客户-agent-的安装指令)　·　[版本更新](#版本更新)
 
 ## 三个日常场景
+
+下面用三组模拟案例，看看团队怎么判断该问什么、下一步做什么、什么时候需要停下来交给人。
 
 ### 01　晚上 11 点 48 分，老客问了一条裤子
 
@@ -63,14 +65,14 @@ WeChat-AI-Skills 给做微信私域的老板、客服和运营团队提供 16 �
 | 工作 | 技能 | 能帮你做什么 |
 | --- | --- | --- |
 | 首次上岗 | [wechat-scrm-onboarding](.agents/skills/wechat-scrm-onboarding/SKILL.md) | 引导第一次对话，按需只读检查企业、账号和权限 |
-| SCRM 操作 | [wechat-scrm-operator](.agents/skills/wechat-scrm-operator/SKILL.md) | 检查工具与登录会话，定位页面，查回原任务 |
-| 朋友圈排期 | [wechat-scrm-moments](.agents/skills/wechat-scrm-moments/SKILL.md) | 核对图序、范围和时间，按授权排期、原地修改并查发布结果 |
-| 好友消息 | [wechat-scrm-friend-message](.agents/skills/wechat-scrm-friend-message/SKILL.md) | 核对名单和消息顺序，按授权提交并逐人查发送记录 |
+| 后台操作 | [wechat-scrm-operator](.agents/skills/wechat-scrm-operator/SKILL.md) | 检查工具与登录会话，定位页面，查回原任务 |
+| 图文排期 | [wechat-scrm-moments](.agents/skills/wechat-scrm-moments/SKILL.md) | 核对图序、可见范围与时间，原地修改排期并查结果 |
+| 好友消息 | [wechat-scrm-friend-message](.agents/skills/wechat-scrm-friend-message/SKILL.md) | 核对名单和消息顺序，按授权提交并逐人查记录 |
 | 邀请入群 | [wechat-scrm-group-invite](.agents/skills/wechat-scrm-group-invite/SKILL.md) | 核实群和成员，分开核对邀请卡发出与实际入群 |
-| 好友清理 | [wechat-scrm-friend-cleanup](.agents/skills/wechat-scrm-friend-cleanup/SKILL.md) | 复核好友关系，先交待审名单，删除另需审批和结果核对 |
-| 活动交接 | [wechat-activity-customer-handoff](.agents/skills/wechat-activity-customer-handoff/SKILL.md) | 核对礼赠和活动规则，准备员工答复草稿、交接卡及回执 |
-| 加购未购 | [audit-youzan-cart-nonbuyers](.agents/skills/audit-youzan-cart-nonbuyers/SKILL.md) | 只读核对有赞同一时段的加购与支付记录，去重并排除已购客户 |
-| 任务对账 | [task-reconcile](.agents/skills/task-reconcile/SKILL.md) | 对照原名单逐项核对成功、失败、待执行和未知，超时先查原任务 |
+| 好友清理 | [wechat-scrm-friend-cleanup](.agents/skills/wechat-scrm-friend-cleanup/SKILL.md) | 复核好友关系，先交待审名单，删除另需审批 |
+| 活动交接 | [wechat-activity-customer-handoff](.agents/skills/wechat-activity-customer-handoff/SKILL.md) | 核对活动与礼赠规则，准备答复、交接卡及回执 |
+| 加购未购 | [audit-youzan-cart-nonbuyers](.agents/skills/audit-youzan-cart-nonbuyers/SKILL.md) | 只读核对有赞同期加购与支付记录，去重并排除已购 |
+| 任务对账 | [task-reconcile](.agents/skills/task-reconcile/SKILL.md) | 按原名单核对成功、失败、待执行和未知，超时先查原任务 |
 
 **使用范围**　有授权资料就可以先写稿、做计划、列差异。实际发送、发布、邀请或写入需要对应的工具、账号权限和有效业务授权。客户现场尚未验收，具体范围见[能力状态](docs/capability-status.md)。
 
@@ -128,9 +130,9 @@ WeChat-AI-Skills 给做微信私域的老板、客服和运营团队提供 16 �
 
 所有技能与六个角色共用 [A 卷上岗原则](.agents/skills/private-domain-ops/references/a-volume-onboarding.md)。区分事实、推断和待确认项。客户要求真人或问题超出权限时交给负责人。群发、批量邀请和删除等高风险动作，需要独立审查、有效人工签核及恢复或补救方案。
 
-任务卡和结果卡 1.2 保留风险、判断依据和未核实项，按需关联审查、恢复与签核记录，兼容读取 1.0 和 1.1 旧卡。检查器核对记录关联与有效期，实际授权需另核。
+任务卡和结果卡 1.2 保留风险、判断依据和未核实项，按需关联审查、恢复与签核记录，兼容读取 1.0 和 1.1 旧卡。默认检查核对记录结构与关联。执行前使用 `--check-ready` 才会按当前时间核对有效期，人员身份和实际授权仍需另行确认。
 
-[授权与执行规则](.agents/skills/private-domain-ops/references/authorization.md) · [恢复与审查约定](.agents/skills/private-domain-ops/references/recovery-and-review.md) · [10 个失败案例](.agents/skills/private-domain-ops/references/failure-cases.md)
+[授权与数据边界](docs/boundaries.md) · [授权与执行规则](.agents/skills/private-domain-ops/references/authorization.md) · [恢复与审查约定](.agents/skills/private-domain-ops/references/recovery-and-review.md) · [10 个失败案例](.agents/skills/private-domain-ops/references/failure-cases.md)
 
 ## 版本更新
 
