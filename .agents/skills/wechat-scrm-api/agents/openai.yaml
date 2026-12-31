@@ -1,0 +1,4 @@
+interface:
+  display_name: "SCRM 只读接口"
+  short_description: "检查工作号和接口权限，按授权查询业务记录，按原名单核对消息、朋友圈和入群邀请"
+  default_prompt: "使用 $wechat-scrm-api 先离线检查我的 SCRM 绑定，条件齐全且已有授权时只读核对工作号，说明可查范围、证据和缺口。"
