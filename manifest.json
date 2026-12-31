@@ -1,6 +1,6 @@
 {
   "name": "wechat-ai-skills",
-  "version": "1.4.3",
+  "version": "1.5.0-dev",
   "registry_version": "1.0",
   "receipt_contract_version": "1.0",
   "skills": [
@@ -187,6 +187,7 @@
         "sales-review",
         "task-reconcile",
         "wechat-activity-customer-handoff",
+        "wechat-scrm-api-guide",
         "wechat-scrm-friend-cleanup",
         "wechat-scrm-friend-message",
         "wechat-scrm-group-invite",
@@ -235,7 +236,8 @@
         "docs/verification-v1.4.0.md",
         "docs/verification-v1.4.1.md",
         "docs/verification-v1.4.2.md",
-        "docs/verification-v1.4.3.md"
+        "docs/verification-v1.4.3.md",
+        "docs/verification-scrm-api-guide.md"
       ],
       "live_status": "not_verified"
     },
@@ -313,6 +315,31 @@
       "validation_evidence": [
         "docs/verification-v1.1.0.md",
         "docs/verification-v1.2.2.md"
+      ],
+      "live_status": "not_verified"
+    },
+    {
+      "name": "wechat-scrm-api-guide",
+      "path": ".agents/skills/wechat-scrm-api-guide",
+      "domain": "onboarding",
+      "inputs": [
+        "获授权的本地 Markdown 接口文档",
+        "待查接口或待预检的查询参数"
+      ],
+      "outputs": [
+        "本地接口索引、接口定义或查询参数预检结果"
+      ],
+      "execution_kind": "local_script",
+      "dependencies": [
+        "private-domain-ops"
+      ],
+      "resources": [
+        "agents/openai.yaml",
+        "references/format.md",
+        "scripts/api_guide.py"
+      ],
+      "validation_evidence": [
+        "docs/verification-scrm-api-guide.md"
       ],
       "live_status": "not_verified"
     },

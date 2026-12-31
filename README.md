@@ -4,9 +4,9 @@
 
 **把销冠的判断，变成团队可执行的技能。**
 
-**[第一次用](#第一次用从这里开始)** · [模型与 Agent](#模型与-agent) · [三个场景](#三个日常场景) · [16 项技能](#16-项可安装技能) · [技能树](#技能树总览) · [安装指令](#给客户-agent-的安装指令) · [版本更新](#版本更新)
+**[第一次用](#第一次用从这里开始)** · [模型与 Agent](#模型与-agent) · [三个场景](#三个日常场景) · [技能目录](#技能目录) · [技能树](#技能树总览) · [安装指令](#给客户-agent-的安装指令) · [版本更新](#版本更新)
 
-WeChat-AI-Skills 为老板、客服和运营团队提供 **16 项可安装的 Agent 技能**。用自己的 Codex 接待咨询、整理档案、安排跟进、写朋友圈、做活动邀约和复盘。
+WeChat-AI-Skills 正式版 v1.4.3 为老板、客服和运营团队提供 **16 项可安装的 Agent 技能**。用自己的 Codex 接待咨询、整理档案、安排跟进、写朋友圈、做活动邀约和复盘。
 
 **默认运行环境**　Codex　·　**默认模型**　GPT-6.3 Astra　·　**任务分工**　Super Agent 与五个专业角色
 
@@ -70,7 +70,9 @@ Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核
 
 [看活动筛选示例](examples/campaign-invite/input.md) · [看邀约草稿与核对办法](examples/campaign-invite/expected.md)
 
-## 16 项可安装技能
+## 技能目录
+
+正式版含 16 项技能。开发版 v1.5.0-dev 新增第 17 项 [SCRM 接口文档助手](.agents/skills/wechat-scrm-api-guide/SKILL.md)，还未包含在自助安装包中。
 
 每个技能名都能打开对应的 `SKILL.md`，查看需要哪些资料、具体步骤、交付内容和停止条件。
 
@@ -91,6 +93,7 @@ Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核
 | 工作 | 技能 | 能帮你做什么 |
 | --- | --- | --- |
 | 首次上岗 | [wechat-scrm-onboarding](.agents/skills/wechat-scrm-onboarding/SKILL.md) | 引导第一次对话，按需只读检查企业、账号和权限 |
+| 接口文档（开发版） | [wechat-scrm-api-guide](.agents/skills/wechat-scrm-api-guide/SKILL.md) | 为获授权的本地 Markdown 文档建索引，查接口定义，离线检查查询参数 |
 | 后台操作 | [wechat-scrm-operator](.agents/skills/wechat-scrm-operator/SKILL.md) | 检查工具与登录会话，定位页面，查回原任务 |
 | 图文排期 | [wechat-scrm-moments](.agents/skills/wechat-scrm-moments/SKILL.md) | 核对图序、可见范围与时间，原地修改排期并查结果 |
 | 好友消息 | [wechat-scrm-friend-message](.agents/skills/wechat-scrm-friend-message/SKILL.md) | 核对名单和消息顺序，按授权提交并逐人查记录 |
@@ -99,6 +102,12 @@ Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核
 | 活动交接 | [wechat-activity-customer-handoff](.agents/skills/wechat-activity-customer-handoff/SKILL.md) | 核对活动与礼赠规则，准备答复、交接卡及回执 |
 | 加购未购 | [audit-youzan-cart-nonbuyers](.agents/skills/audit-youzan-cart-nonbuyers/SKILL.md) | 只读核对有赞同期加购与支付记录，去重并排除已购 |
 | 任务对账 | [task-reconcile](.agents/skills/task-reconcile/SKILL.md) | 按原名单核对成功、失败、待执行和未知，超时先查原任务 |
+
+**查接口文档时可以这样说**
+
+> 请在本地读我提供的 Markdown 接口文档，查出这个查询需要哪些参数，再检查我给的示例。不要连接后台。
+
+文档助手只处理[支持的文档格式](.agents/skills/wechat-scrm-api-guide/references/format.md)。索引默认只在内存中生成，需要保存时可存入本机私有目录。预检只检查查询的顶层字段，服务端是否接受还需另行验证。
 
 **使用范围**　有授权资料就可以先写稿、做计划、列差异。实际发送、发布、邀请或写入需要对应的工具、账号权限和有效业务授权。客户现场尚未验收，具体范围见[能力状态](docs/capability-status.md)。
 
@@ -143,7 +152,7 @@ Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核
 
 公开浏览、克隆和下载无需 GitHub 登录。首个适配宿主是 Codex，其他宿主需分别核对技能目录、识别和使用结果。安装包不包含业务账号。安装后可从[合成演练](examples/README.md)开始，写稿无需登录 SCRM。
 
-[安装与升级](docs/quickstart.md) · [下载正式版](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/latest) · [安装清单](manifest.json) · [文档目录](docs/README.md)
+[安装与升级](docs/quickstart.md) · [下载正式版](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/latest) · [开发版清单](manifest.json) · [文档目录](docs/README.md)
 
 ## SCRM 操作包
 
@@ -164,6 +173,10 @@ Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核
 [授权与数据边界](docs/boundaries.md) · [授权与执行规则](.agents/skills/private-domain-ops/references/authorization.md) · [恢复与审查约定](.agents/skills/private-domain-ops/references/recovery-and-review.md) · [10 个失败案例](.agents/skills/private-domain-ops/references/failure-cases.md)
 
 ## 版本更新
+
+### v1.5.0-dev · 开发中
+
+新增离线接口文档助手。原有技能的名称和安装路径不变。[验证范围](docs/verification-scrm-api-guide.md) · [版本兼容说明](docs/quickstart.md#开发版兼容性)
 
 ### v1.4.3 · 一句话上岗与图文核对
 
