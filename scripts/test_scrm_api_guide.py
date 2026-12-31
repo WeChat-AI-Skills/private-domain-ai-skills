@@ -9,7 +9,7 @@ import unittest
 
 import install_skills
 
-SKILL = "wechat-scrm-api-guide"
+SKILL = "wechat-scrm-api"
 
 
 class Guide(unittest.TestCase):
@@ -29,7 +29,7 @@ class Guide(unittest.TestCase):
         self.addCleanup(self.case.cleanup)
         self.folder = Path(self.case.name)
         self.doc = self.folder / "source.md"
-        self.saved = self.folder / ".local/share/wechat-scrm-api-guide"
+        self.saved = self.folder / ".local/share/wechat-scrm-api"
 
     def call(self, *args, src=None, data="", fail=False):
         self.doc.write_text(self.example if src is None else src, encoding="utf-8")

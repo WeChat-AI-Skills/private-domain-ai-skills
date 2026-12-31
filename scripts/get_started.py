@@ -23,11 +23,19 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-VERSION = "1.4.3"
+VERSION = "1.5.0"
 NAME = f"private-domain-ai-skills-v{VERSION}"
 URL = f"https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v{VERSION}/"
 HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 MAX_BYTES = 32 * 1024 * 1024
+SKILLS = frozenset({
+    "audit-youzan-cart-nonbuyers", "campaign-invite", "customer-intake", "customer-profile",
+    "followup-plan", "moments-calendar", "private-domain-ops", "sales-review", "task-reconcile",
+    "wechat-activity-customer-handoff", "wechat-scrm-api", "wechat-scrm-friend-cleanup",
+    "wechat-scrm-friend-message", "wechat-scrm-group-invite", "wechat-scrm-moments",
+    "wechat-scrm-onboarding", "wechat-scrm-operator",
+})
+MANUAL = "wechat-scrm-onboarding/references/scrm-onboarding-manual.md"
 
 
 def official(url):
@@ -50,6 +58,39 @@ def fetch(filename, limit):
     if len(data) > limit:
         raise ValueError("Release file exceeds size limit")
     return data
+
+
+def check_package(pkg):
+    """Verify the fixed release inventory before invoking the extracted installer."""
+    meta = json.loads((pkg / "manifest.json").read_text(encoding="utf-8"))
+    rows = meta.get("skills") if isinstance(meta, dict) else None
+    if (not isinstance(rows, list) or len(rows) != len(SKILLS) or meta.get("version") != VERSION
+            or meta.get("name") != "wechat-ai-skills"):
+        raise ValueError("Unexpected package manifest")
+    if any(not (pkg / "scripts" / script).is_file()
+           for script in ("start.py", "install_skills.py", "verify_install.py")):
+        raise ValueError("Incomplete installation tools")
+    if (pkg / "scripts/get_started.py").read_bytes() != Path(__file__).read_bytes():
+        raise ValueError("The bundled downloader differs from the pinned entry")
+    expected = set()
+    remaining = set(SKILLS)
+    for row in rows:
+        name = row.get("name") if isinstance(row, dict) else None
+        if not isinstance(name, str) or name not in remaining or row.get("path") != f".agents/skills/{name}":
+            raise ValueError("Missing, duplicate or unexpected skill")
+        remaining.remove(name)
+        resources = row.get("resources")
+        if not isinstance(resources, list):
+            raise ValueError("Missing resource manifest")
+        for item in ["SKILL.md", *resources]:
+            if not isinstance(item, str) or not item or f"{name}/{item}" in expected:
+                raise ValueError("Unexpected or duplicate skill resource")
+            expected.add(f"{name}/{item}")
+    root = pkg / ".agents/skills"
+    actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    required = {MANUAL, "wechat-scrm-api/scripts/api_guide.py", "wechat-scrm-api/scripts/scrm_api.py"}
+    if actual != expected or not required <= actual:
+        raise ValueError("Incomplete or unregistered skill resources")
 
 
 def unpack(folder, archive, sums):
@@ -78,11 +119,19 @@ def unpack(folder, archive, sums):
             raise ValueError("Damaged ZIP")
         z.extractall(folder)
     pkg = folder / NAME
-    meta = json.loads((pkg / "manifest.json").read_text(encoding="utf-8"))
-    if (meta.get("version") != VERSION or meta.get("name") != "wechat-ai-skills"
-            or len(meta.get("skills", [])) != 16 or not (pkg / "scripts/start.py").is_file()):
-        raise ValueError("Unexpected package manifest or entry")
+    check_package(pkg)
     return pkg
+
+
+def check_verified(result, project, intent):
+    target = project.resolve() / ".agents/skills"
+    paths = {name: str(target / name / "SKILL.md") for name in SKILLS}
+    if (result.get("version") != VERSION or result.get("installed") is not True
+            or result.get("verified_count") != len(SKILLS) or result.get("enabled_paths") != paths
+            or result.get("target") != str(target) or result.get("manual") != str(target / MANUAL)
+            or result.get("entry") != paths["wechat-scrm-onboarding"]
+            or result.get("next_action") != ("stop" if intent == "install" else "onboard")):
+        raise ValueError("Installation result does not match the requested release or project")
 
 
 def bootstrap(project, intent):
@@ -107,6 +156,8 @@ def bootstrap(project, intent):
         if (result.get("status"), process.returncode) not in (
                 ("verified", 0), ("blocked", 2), ("permission_required", 3), ("host_unverified", 4)):
             raise ValueError("No verifiable installation result")
+        if result["status"] == "verified":
+            check_verified(result, project, intent)
         result["distribution"] = {"version": VERSION, "sha256": hashlib.sha256(archive).hexdigest(),
                                   "url": URL + NAME + ".zip"}
         keep = bool(result.get("portable") or result.get("approval_command"))

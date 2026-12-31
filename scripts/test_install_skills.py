@@ -85,7 +85,7 @@ class InstallTests(unittest.TestCase):
 
     def test_update_adds_api_guide_and_blocks_in_place_downgrade(self):
         # Reproduce the previous set with synthetic entries. No prior release download.
-        guide = "wechat-scrm-api-guide"
+        guide = "wechat-scrm-api"
         names = set(installer.package(installer.ROOT)[1]) - {guide}
         self.assertEqual(len(names), 16)
         prior = self.base / "previous"
@@ -103,7 +103,22 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(installer.hashes(self.target), before)
         installer.install(installer.ROOT, self.target, update=True)
         self.assertEqual(set(installer.hashes(self.target / guide)),
-                         {"SKILL.md", "references/format.md", "agents/openai.yaml", "scripts/api_guide.py"})
+                         {"SKILL.md",
+                          "agents/openai.yaml",
+                          "references/api-profile.json",
+                          "references/capabilities.json",
+                          "references/connect-and-readonly-check.md",
+                          "references/endpoints.json",
+                          "references/examples/binding.example.json",
+                          "references/examples/synthetic-binding.json",
+                          "references/examples/synthetic-readback-receipt.json",
+                          "references/format.md",
+                          "references/gaps-and-limits.md",
+                          "references/read-operations.md",
+                          "references/readback-mapping.md",
+                          "scripts/api_guide.py",
+                          "scripts/readback.py",
+                          "scripts/scrm_api.py"})
         after = installer.hashes(self.target)
         with self.assertRaisesRegex(ValueError, "omits installed skills"):
             installer.install(prior, self.target, update=True)

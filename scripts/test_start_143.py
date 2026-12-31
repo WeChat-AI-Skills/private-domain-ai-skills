@@ -38,7 +38,7 @@ class StartTests(unittest.TestCase):
         self.assertEqual(first["next_action"], "onboard")
         self.assertEqual(first["version"], self.version)
         self.assertEqual(first["verified_count"], 17)
-        self.assertIn("wechat-scrm-api-guide", first["enabled_paths"])
+        self.assertIn("wechat-scrm-api", first["enabled_paths"])
         self.assertEqual(first["enabled_paths"], {r["name"]: r["path"] for r in self.rows})
         self.assertEqual(Path(first["manual"]).read_bytes(), (start.ROOT / start.SKILLS / start.MANUAL).read_bytes())
         self.assertEqual({f.name for f in self.project.iterdir()}, {".agents"})
