@@ -686,6 +686,7 @@
         "like_num",
         "comment_num",
         "new_friend_num",
+        "new_friend_mum",
         "un_talk_num",
         "talk_num"
       ],
