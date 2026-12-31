@@ -1,0 +1,60 @@
+{
+  "schema_version": "scrm-binding/1.0",
+  "binding_id": "synthetic-binding",
+  "binding_revision": 1,
+  "environment": "synthetic",
+  "entry_url": "https://scrm.example.invalid/",
+  "allow_http": false,
+  "tenant_id": "tenant-demo",
+  "account_id": "account-demo",
+  "time_zone": "Asia/Taipei",
+  "adapter": {
+    "provider_id": "customer-scrm",
+    "adapter_id": "supplied-scrm-api",
+    "adapter_version": "1.0",
+    "transport": "api"
+  },
+  "host": {
+    "name": "Codex",
+    "version": "synthetic-host-version",
+    "tool_ref": "wechat-scrm-api/scripts/scrm_api.py",
+    "session_ref": "env:WECHAT_SCRM_API_TOKEN"
+  },
+  "operations": {
+    "accounts_list": {
+      "availability": "supported",
+      "checked_at": "2026-01-01T00:00:00Z",
+      "evidence_ref": "simulation/accounts_list"
+    },
+    "customers_search": {
+      "availability": "supported",
+      "checked_at": "2026-01-01T00:00:00Z",
+      "evidence_ref": "simulation/customers_search"
+    },
+    "tags_list": {
+      "availability": "supported",
+      "checked_at": "2026-01-01T00:00:00Z",
+      "evidence_ref": "simulation/tags_list"
+    },
+    "messages_history": {
+      "availability": "supported",
+      "checked_at": "2026-01-01T00:00:00Z",
+      "evidence_ref": "simulation/messages_history"
+    },
+    "moments_history": {
+      "availability": "supported",
+      "checked_at": "2026-01-01T00:00:00Z",
+      "evidence_ref": "simulation/moments_history"
+    },
+    "groups_members": {
+      "availability": "supported",
+      "checked_at": "2026-01-01T00:00:00Z",
+      "evidence_ref": "simulation/groups_members"
+    },
+    "metrics_query": {
+      "availability": "supported",
+      "checked_at": "2026-01-01T00:00:00Z",
+      "evidence_ref": "simulation/metrics_query"
+    }
+  }
+}
