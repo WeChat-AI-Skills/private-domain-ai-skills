@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 NAME = f"private-domain-ai-skills-v{VERSION}"
 URL = f"https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v{VERSION}/"
 HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
@@ -88,7 +88,8 @@ def check_package(pkg):
             expected.add(f"{name}/{item}")
     root = pkg / ".agents/skills"
     actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
-    required = {MANUAL, "wechat-scrm-api/scripts/api_guide.py", "wechat-scrm-api/scripts/scrm_api.py"}
+    required = {MANUAL, "wechat-scrm-api/scripts/api_guide.py", "wechat-scrm-api/scripts/scrm_api.py",
+                "wechat-scrm-api/scripts/transport.py"}
     if actual != expected or not required <= actual:
         raise ValueError("Incomplete or unregistered skill resources")
 

@@ -120,7 +120,8 @@ class InstallTests(unittest.TestCase):
                           "scripts/page_checks.py",
                           "scripts/readback.py",
                           "scripts/result_checks.py",
-                          "scripts/scrm_api.py"})
+                          "scripts/scrm_api.py",
+                          "scripts/transport.py"})
         after = installer.hashes(self.target)
         with self.assertRaisesRegex(ValueError, "omits installed skills"):
             installer.install(prior, self.target, update=True)

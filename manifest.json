@@ -1,6 +1,6 @@
 {
   "name": "wechat-ai-skills",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "registry_version": "1.0",
   "receipt_contract_version": "1.0",
   "skills": [
@@ -355,11 +355,13 @@
         "scripts/page_checks.py",
         "scripts/readback.py",
         "scripts/result_checks.py",
-        "scripts/scrm_api.py"
+        "scripts/scrm_api.py",
+        "scripts/transport.py"
       ],
       "validation_evidence": [
         "docs/verification-v1.5.0.md",
         "docs/verification-v1.5.1.md",
+        "docs/verification-v1.5.2.md",
         "docs/verification-scrm-api-guide.md",
         "examples/v1.5.0-scrm-api/expected.md"
       ],

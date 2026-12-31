@@ -16,7 +16,7 @@ import get_started as boot
 
 
 def fixture(extra=(), version=boot.VERSION, count=17, *, omit=(), edit=None):
-    resources = {"wechat-scrm-api": ["scripts/scrm_api.py", "scripts/api_guide.py"],
+    resources = {"wechat-scrm-api": ["scripts/scrm_api.py", "scripts/api_guide.py", "scripts/transport.py"],
                  "wechat-scrm-onboarding": ["references/scrm-onboarding-manual.md"]}
     names = sorted(boot.SKILLS)[:count]
     names.extend(f"unexpected-{n}" for n in range(len(names), count))
@@ -62,14 +62,19 @@ class PublicEntry(unittest.TestCase):
         src = Path(boot.__file__).resolve()
         root = src.parents[1]
         meta = json.loads((root/"manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(boot.VERSION, "1.5.1")
-        self.assertEqual(boot.NAME, "private-domain-ai-skills-v1.5.1")
-        self.assertEqual(boot.URL, "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.1/")
+        self.assertEqual(boot.VERSION, "1.5.2")
+        self.assertEqual(boot.NAME, "private-domain-ai-skills-v1.5.2")
+        self.assertEqual(boot.URL, "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.2/")
         self.assertEqual((meta["version"], len(meta["skills"])), (boot.VERSION, 17))
         self.assertEqual({row["name"] for row in meta["skills"]}, boot.SKILLS)
         self.assertIn("wechat-scrm-api", boot.SKILLS)
         text = (root/"docs/agent-start.md").read_text(encoding="utf-8")
         self.assertIn(hashlib.sha256(src.read_bytes()).hexdigest(), text)
+        guide = (root / "docs/quickstart.md").read_text(encoding="utf-8")
+        self.assertIn(f"从 v1.5.1 升级至 v{boot.VERSION}", guide)
+        self.assertIn(f"/releases/tag/v{boot.VERSION}", guide)
+        self.assertIn(f'git clone --branch v{boot.VERSION} --single-branch', guide)
+        self.assertIn(f'name = "{boot.NAME}.zip"', guide)
         self.assertIn("https://raw.githubusercontent.com/WeChat-AI-Skills/private-domain-ai-skills/v"
                       + boot.VERSION + "/scripts/get_started.py", text)
 
@@ -98,8 +103,8 @@ class PublicEntry(unittest.TestCase):
 
     def test_release_urls_and_start_intent_with_offline_transport(self):
         sums, archive = fixture()
-        root = "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.1/"
-        payloads = {root + "SHA256SUMS.txt": sums, root + "private-domain-ai-skills-v1.5.1.zip": archive}
+        root = "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.2/"
+        payloads = {root + "SHA256SUMS.txt": sums, root + "private-domain-ai-skills-v1.5.2.zip": archive}
         requests = []
 
         def offline(url, timeout):
@@ -127,7 +132,8 @@ class PublicEntry(unittest.TestCase):
         self.assertEqual(list(self.path.iterdir()), [])
 
     def test_wrong_release_or_ambiguous_path(self):
-        for pair in [fixture(version="0.1"), fixture(version="1.4.3"), fixture(count=16), fixture(count=18),
+        for pair in [fixture(version="0.1"), fixture(version="1.4.3"), fixture(version="1.5.1"),
+                     fixture(count=16), fixture(count=18),
                      fixture(["other/file"]),
                      fixture([boot.NAME + "/A", boot.NAME + "/a"]),
                      fixture([boot.NAME + "/../outside"]), fixture([boot.NAME + "/a\\b"])]:
@@ -138,10 +144,12 @@ class PublicEntry(unittest.TestCase):
         def duplicate_skill(data, files):
             data["skills"][0] = data["skills"][1]
 
-        def remove_script(data, files):
-            row = next(row for row in data["skills"] if row["name"] == "wechat-scrm-api")
-            row["resources"].remove("scripts/scrm_api.py")
-            del files[row["path"] + "/scripts/scrm_api.py"]
+        def remove_script(path):
+            def remove(data, files):
+                row = next(row for row in data["skills"] if row["name"] == "wechat-scrm-api")
+                row["resources"].remove(path)
+                del files[row["path"] + "/" + path]
+            return remove
 
         for sums, blob in [
                 fixture(omit=["scripts/start.py"]),
@@ -149,7 +157,8 @@ class PublicEntry(unittest.TestCase):
                 fixture(omit=[".agents/skills/wechat-scrm-api/SKILL.md"]),
                 fixture(omit=[".agents/skills/" + boot.MANUAL]),
                 fixture([boot.NAME + "/.agents/skills/wechat-scrm-api/extra.json"]),
-                fixture(edit=remove_script),
+                fixture(edit=remove_script("scripts/scrm_api.py")),
+                fixture(edit=remove_script("scripts/transport.py")),
                 fixture(edit=lambda data, files: files.update({"scripts/get_started.py": "# other"})),
                 fixture(edit=lambda data, files: data["skills"][0].update(path="elsewhere")),
                 fixture(edit=duplicate_skill),
@@ -177,7 +186,7 @@ class PublicEntry(unittest.TestCase):
                          [("SHA256SUMS.txt", 1024), (boot.NAME + ".zip", boot.MAX_BYTES)])
         self.assertEqual(code, 0)
         self.assertEqual(result["next_action"], "stop")
-        self.assertEqual(result["distribution"], {"version": "1.5.1", "sha256": hashlib.sha256(blob).hexdigest(),
+        self.assertEqual(result["distribution"], {"version": "1.5.2", "sha256": hashlib.sha256(blob).hexdigest(),
                                                   "url": boot.URL + boot.NAME + ".zip"})
         self.assertEqual(run.call_args.args[0][-4:], ["--project", str(self.path), "--intent", "install"])
         self.assertFalse(run.call_args.kwargs["cwd"].exists())

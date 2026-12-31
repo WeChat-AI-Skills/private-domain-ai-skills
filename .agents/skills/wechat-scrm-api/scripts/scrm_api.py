@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-import http.client
 import json
 import os
 from pathlib import Path
 import re
+import signal
 import sys
 import tempfile
-import time
+import threading
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
@@ -25,6 +25,7 @@ import readback
 from page_checks import PageChecks
 from result_checks import UnexpectedResult, project
 import scrm
+from transport import NetworkError, RemoteError, Transport
 
 PIN = "sha256:3a738463fdf8c9e0e23e7cd1258df637263f58e11f693a9724d17d6460432050"
 TOKEN = "WECHAT_SCRM_API_TOKEN"
@@ -33,23 +34,29 @@ TIMEOUT = 15
 SENSITIVE = {"avatar", "device_imei", "token", "password", "cookie", "authorization"}
 MOBILE = re.compile(r"(?<!\d)(?:\+?86[- ]?)?(1[3-9]\d)[- ]?\d{4}[- ]?(\d{4})(?!\d)")
 
+DEFAULT_OUTPUT = Path("runtime/scrm-api")
+ACCOUNT_IDS = {"account_id", "wx_id", "wx_account", "device_id"}
+ROW_IDS = ACCOUNT_IDS | {"id", "friend_id", "account_wx", "account_wxid", "friend_wx", "msg_id",
+                         "conversation_id", "relation_id", "sns_id", "snsId", "group_id", "room_id",
+                         "roomowner", "_id", "pid"}
+RECEIPT_IDS = {
+    ("task_id",), ("tenant_id",), ("account_id",), ("room_id",), ("content_version",),
+    ("expected_targets", "*"), ("items", "*", "target_id"), ("items", "*", "event_id"),
+    ("items", "*", "evidence_ref"), ("membership", "*", "target_id"), ("relation_checks", "*", "target_id"),
+}
+
+
+class ReadInterrupted(Exception):
+    def __init__(self, signum):
+        self.signum = signum
+
 
 class Invalid(ValueError):
     """Only static, controlled text is safe for CLI diagnostics."""
 
 
-class RemoteError(Exception):
-    def __init__(self, code, msg):
-        self.code = code
-        self.msg = msg
-
-
 class IncompleteGroupScope(Invalid):
     """The target room could not be independently verified."""
-
-
-class NetworkError(Exception):
-    pass
 
 
 def require(ok, message):
@@ -91,20 +98,53 @@ def specifications():
     return routes, registry
 
 
-def sanitize(value, secret):
+def identifier(kind, path):
+    # Only fields in projected records qualify. Nested message bodies are always text.
+    if kind == "probe":
+        return path == ("binding_digest",) or (path[:-1] == ("account",) and path[-1] in ACCOUNT_IDS)
+    if kind == "rows":
+        if len(path) == 2 and path[0] == "*":
+            return path[1] in ROW_IDS
+        if path == ("*", "accounts", "*"):
+            return True
+        # Only the projected product tag tree permits nested tag identifiers.
+        return (len(path) >= 4 and path[-1] in {"_id", "pid"}
+                and path[:-1] == ("*",) + ("children", "*") * ((len(path) - 2) // 2))
+    if kind == "receipt":
+        return path in RECEIPT_IDS
+    return False
+
+
+def sanitize(value, secret, *, kind="masked", path=()):
     if isinstance(value, str):
-        return MOBILE.sub(r"\1****\2", value.replace(secret, "[redacted]"))
+        if identifier(kind, path):
+            require(secret not in value, "标识包含凭据，无法安全保存，请核对字段。")
+            return value
+        text = value.replace(secret, "[redacted]")
+        if kind == "cli" and path in {("data_path",), ("error_path",)}:
+            return text
+        return MOBILE.sub(r"\1****\2", text)
     if isinstance(value, list):
-        return [sanitize(v, secret) for v in value]
+        return [sanitize(v, secret, kind=kind, path=path + ("*",)) for v in value]
     if isinstance(value, dict):
-        return {sanitize(k, secret): sanitize(str(v) if k.casefold() == "phone" and type(v) is int else v, secret)
-                for k, v in value.items()
-                if k.casefold() not in SENSITIVE}
+        return {sanitize(k, secret): sanitize(v, secret, kind=kind, path=path + (k,))
+                for k, v in value.items() if k.casefold() not in SENSITIVE}
+    if type(value) in (int, float):
+        number = str(int(value)) if type(value) is int or value.is_integer() else str(value)
+        if secret in number:
+            require(not identifier(kind, path), "标识包含凭据，无法安全保存，请核对字段。")
+            return "[redacted]"
+        if not identifier(kind, path) and MOBILE.fullmatch(number):
+            return MOBILE.sub(r"\1****\2", number)
+        if path and path[-1].casefold() == "phone":
+            return number
     return value
 
 
 def output_folder(dest):
+    default = dest.expanduser().absolute() == DEFAULT_OUTPUT.absolute()
     dest = dest.expanduser().resolve()
+    require(not default or dest == DEFAULT_OUTPUT.absolute(), "默认输出目录不能指向其他位置，请指定私有目录。")
     require(not dest.is_relative_to(BASE.parent) and not any(
         p.name == "skills" and p.parent.name in {".agents", ".codex"} for p in (dest, *dest.parents)),
         "请选择技能目录之外的私有工作区。")
@@ -116,51 +156,34 @@ def output_folder(dest):
     return dest
 
 
-def store(dest, prefix, obj, secret):
-    data = json.dumps(sanitize(obj, secret), ensure_ascii=False, indent=2, allow_nan=False)
+def protect_default(dest):
+    if dest != DEFAULT_OUTPUT.absolute():
+        return
+    ignore = dest / ".gitignore"
+    try:
+        with ignore.open("x", encoding="utf-8") as stream:
+            stream.write("*\n")
+    except FileExistsError:
+        # Never overwrite local rules or trust a symlink to a different project.
+        require(not ignore.is_symlink() and ignore.is_file() and ignore.stat().st_size <= 1024
+                and ignore.read_bytes().rstrip(b"\r\n") == b"*",
+                "默认输出目录的 .gitignore 规则有冲突，请核对或另选私有输出目录。")
+
+
+def store(dest, prefix, obj, secret, *, kind="masked"):
+    data = json.dumps(sanitize(obj, secret, kind=kind), ensure_ascii=False, indent=2, allow_nan=False)
     require(secret not in data, "结果包含不应保存的字段。")
+    payload = (data + "\n").encode("utf-8")
     dest.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dest, prefix=prefix+"-",
-                                     suffix=".json", delete=False) as stream:
-        stream.write(data + "\n")
-        return stream.name
-
-
-def request(url, path, params, token, header):
-    """Direct connection, no proxies, URL joins or redirects. No retries on application errors."""
-    body = json.dumps(params, ensure_ascii=False, allow_nan=False).encode()
-    conn_type = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
-    for attempt in range(3):
-        conn = conn_type(url.hostname, url.port, timeout=TIMEOUT)
-        try:
-            conn.request("POST", url.path.rstrip("/") + path, body,
-                         {"Content-Type": "application/json", header: token})
-            response = conn.getresponse()
-            if 500 <= response.status < 600:
-                raise OSError("server")
-            if not 200 <= response.status < 300:
-                raise NetworkError
-            raw = response.read(MAX_BYTES + 1)
-            if len(raw) > MAX_BYTES:
-                raise NetworkError
-            try:
-                result = api_guide.strict_json(raw)
-            except (ValueError, RecursionError):
-                raise NetworkError from None
-            if not isinstance(result, dict) or type(result.get("code")) is not int:
-                raise NetworkError
-            if result["code"] != 0:
-                msg = result.get("msg")
-                raise RemoteError(result["code"], msg[:512] if isinstance(msg, str) else "")
-            if "data" not in result:
-                raise NetworkError
-            return result["data"]
-        except (OSError, http.client.HTTPException):
-            if attempt == 2:
-                raise NetworkError from None
-            time.sleep(0.2 * (attempt + 1))
-        finally:
-            conn.close()
+    protect_default(dest)
+    stream = tempfile.NamedTemporaryFile(dir=dest, prefix=prefix+"-", suffix=".json", delete=False)
+    try:
+        with stream:
+            stream.write(payload)
+    except OSError:
+        Path(stream.name).unlink(missing_ok=True)
+        raise
+    return stream.name
 
 
 def unpage(data, page):
@@ -189,36 +212,102 @@ def valid_string(x):
     return isinstance(x, str) and bool(x.strip()) and x == x.strip() and x.isprintable()
 
 
+def check_setup(binding, out):
+    """Give actionable, field-only errors before the full shared contract validation."""
+    missing = []
+    entry = binding.get("entry_url") if isinstance(binding, dict) else None
+    try:
+        url = urlsplit(entry) if valid_string(entry) else None
+    except ValueError:
+        url = None
+    if isinstance(binding, dict) and binding.get("environment") == "customer":
+        template = local_json(REF / "examples/binding.example.json")
+        hostname = url.hostname if url else None
+        if not hostname or hostname.rstrip(".").endswith(".invalid"):
+            missing.append("entry_url")
+        host = binding.get("host")
+        for scope, example, prefix, fields in (
+                (binding, template, "", ("tenant_id", "account_id")),
+                (host if isinstance(host, dict) else {}, template["host"], "host.", ("name", "version"))):
+            for key in fields:
+                if not valid_string(scope.get(key)) or scope[key] == example[key]:
+                    missing.append(prefix + key)
+    token = os.getenv(TOKEN)
+    if not valid_string(token) or not token.isascii():
+        missing.append(TOKEN)
+    if missing:
+        out.update(status="incomplete", unfilled=missing)
+        if TOKEN in missing:
+            raise Invalid("缺少凭据环境变量。" if token is None else "凭据为空或格式无效，请核对受控环境。")
+        if missing == ["entry_url"]:
+            raise Invalid("entry_url 缺少有效主机名或仍为模板地址，请填写实际 HTTPS 入口。")
+        raise Invalid("绑定仍含模板占位值或无效字段，请先按接入说明填写。")
+
+    def reject(field, hint):
+        out.update(status="incomplete", unfilled=[field])
+        raise Invalid(hint)
+
+    if url is None:
+        reject("entry_url", "entry_url 需要填写有效的 HTTPS 入口地址。")
+    if "?" in entry or "#" in entry:
+        reject("entry_url", "entry_url 不得包含查询参数或片段，请移除问号、井号及其后内容。")
+    allow_http = binding.get("allow_http")
+    if url.scheme == "http" and allow_http is not True:
+        reject("allow_http", "entry_url 使用 HTTP 且 allow_http 未明确放行，请优先改用 HTTPS。")
+    if type(allow_http) is not bool:
+        reject("allow_http", "allow_http 必须为布尔值，使用 HTTPS 时请设为 false。")
+    try:
+        scrm.check_entry_url(entry, allow_http)
+    except ValueError:
+        reject("entry_url", "entry_url 格式无效，请核对协议、主机、端口并移除登录凭据。")
+    if not re.fullmatch(r"(?:/[A-Za-z0-9_~-]+)*/?", url.path):
+        reject("entry_url", "entry_url 路径无效，请核对入口路径。")
+    return token
+
+
 class Session:
     def __init__(self, args, out):
         self.args, self.out = args, out
         self.routes, self.registry = specifications()
         b = self.binding = local_json(args.binding)
+        self.token = check_setup(b, out)
+        try:
+            self.zone = ZoneInfo(b["time_zone"])
+        except (KeyError, TypeError, ValueError, OSError):
+            out.update(status="incomplete", unfilled=["time_zone"])
+            raise Invalid("time_zone 无效或本机缺少时区数据，请核对 IANA 时区名称及本机时区库。") from None
         scrm.check_binding(b, self.registry)
         require(b["adapter"]["adapter_id"] == "supplied-scrm-api" and b["adapter"]["transport"] == "api"
                 and b["adapter"]["provider_id"] == "customer-scrm" and b["host"]["session_ref"] == "env:" + TOKEN
                 and set(b["operations"]) == set(self.registry["operations"]), "需要完整的 API 绑定和环境变量引用。")
-        self.zone = ZoneInfo(b["time_zone"])
         self.url = urlsplit(b["entry_url"])
-        require(re.fullmatch(r"(?:/[A-Za-z0-9_~-]+)*/?", self.url.path)
-                and "?" not in b["entry_url"] and "#" not in b["entry_url"], "入口路径无效。")
         self.header = os.getenv(TOKEN + "_HEADER", "token")
         require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", self.header)
                 and self.header.lower() not in {"host", "content-type", "content-length", "connection", "upgrade",
                                                "transfer-encoding", "cookie", "proxy-authorization", "expect"},
                 "认证头名称无效。")
-        require(TOKEN in os.environ, "缺少凭据环境变量。")
-        out.update(binding_id=b["binding_id"], binding_revision=b["binding_revision"],
-                   time_zone_assumed=b["time_zone"])
         self.account = b["account_id"]
+        if b["environment"] == "customer" and self.url.scheme == "http" and b["allow_http"] is True:
+            from ipaddress import ip_address
+
+            hostname = self.url.hostname.rstrip(".")
+            try:
+                local = ip_address(hostname).is_loopback
+            except ValueError:
+                local = hostname == "localhost"
+            if not local:
+                out["warnings"].append("非本机 HTTP 连接会明文传输凭据和业务数据，请改用 HTTPS。")
         if args.command == "doctor":
             return
-        self.token = os.environ[TOKEN]
-        require(valid_string(self.token) and self.token.isascii(), "凭据格式无效。")
         require(b["environment"] != "synthetic" or self.url.hostname in ("127.0.0.1", "::1"),
                 "合成绑定只允许本机回环。")
         require(not self.url.hostname.endswith(".invalid"), "示例地址不可联网。")
+        interval = getattr(args, "min_interval_ms", 0)
+        require(interval >= 0, "请求间隔不能为负数。")
+        self.transport = Transport(out, TIMEOUT, MAX_BYTES, interval)
         self.dest = output_folder(args.output_dir)
+        require(not MOBILE.search(str(self.dest)) and self.token not in str(self.dest),
+                "输出目录包含敏感信息，请另选不含手机号和凭据的私有目录。")
         self.approval = bool(args.approval_ref and args.approval_ref.strip())
         self.limit = args.max_pages if args.max_pages is not None else 3
         require(self.limit > 0 and args.page >= 1 and args.size > 0, "页码和数量必须为正数。")
@@ -237,6 +326,8 @@ class Session:
         require(proof["binding_digest"] == scrm.input_digest(self.binding)
                 and proof["account"]["account_id"] == self.account, "工作号记录与绑定不一致，需重新 probe。")
         self.mapping = proof["account"]
+        require(not any(re.search(r"1[3-9]\d\*{4}\d{4}", str(self.mapping.get(key, "")))
+                        for key in ACCOUNT_IDS), "旧探测文件的工作号标识已被遮盖，请重新 probe。")
 
     def prepare(self, name, params):
         spec = self.routes[name]
@@ -310,14 +401,36 @@ class Session:
             return type(row.get("id")) in (str, int) and str(row["id"]) == str(self.mapping["device_id"])
         own = {v for v in (self.mapping.get("wx_account"), self.mapping.get("wx_id")) if valid_string(v)}
         if name in ("searchFriendByName", "getLabels", "getSnsCommentLikeCount") or "account_wx" in row:
+            if isinstance(row.get("account_wx"), (dict, list)):
+                raise NetworkError("unexpected_shape")
             if row.get("account_wx") not in own:
                 return False
         if name == "getGroups":
             values = row.get("accounts")
-            if not isinstance(values, list) or not any(v in own for v in values if isinstance(v, str)):
+            if not isinstance(values, list) or not all(valid_string(v) for v in values):
                 return False
-            row["accounts"] = [v for v in values if isinstance(v, str) and v in own]
+            if not any(v in own for v in values):
+                return False
+            row["accounts"] = [v for v in values if v in own]
         return True
+
+    def expected_filter(self, name, row):
+        """Silence only normal exclusions, never missing ownership or conflicting tenants."""
+        if row.get("tenant_id", self.binding["tenant_id"]) != self.binding["tenant_id"]:
+            return False
+        if name == "getAccounts":
+            return valid_string(row.get("account_id")) and row["account_id"] != self.account
+        if name == "getDevices":
+            device = row.get("id")
+            return (type(device) is int or valid_string(device)) and str(device) != str(self.mapping["device_id"])
+        own = (self.mapping.get("wx_account"), self.mapping.get("wx_id"))
+        if name == "searchFriendByName":
+            return valid_string(row.get("account_wx")) and row["account_wx"] not in own
+        if name == "getGroups":
+            accounts = row.get("accounts")
+            return (isinstance(accounts, list) and bool(accounts)
+                    and all(valid_string(x) and x not in own for x in accounts))
+        return False
 
     def fetch(self, name, params, *, first_page=None):
         spec = self.routes[name]
@@ -340,8 +453,7 @@ class Session:
         for index in range(self.limit):
             if spec["paginated"]:
                 payload["page"] = first_page + index
-            self.out["network_performed"] = True
-            data = request(self.url, spec["path"], payload, self.token, self.header)
+            data = self.transport.request(self.url, spec["path"], payload, self.token, self.header)
             if spec["paginated"]:
                 last = payload["page"]
                 batch, pages = unpage(data, last)
@@ -374,14 +486,9 @@ class Session:
                     warning = "标识重复、映射冲突或工作号不一致，相关记录已过滤。"
                 else:
                     self.out["scope_filtered"] = self.out.get("scope_filtered", 0) + 1
-                    # Account/device/name queries may include unrelated accounts. A group
-                    # explicitly attributed to other accounts is also outside this binding.
-                    other_group = (name == "getGroups" and isinstance(row.get("accounts"), list)
-                                   and bool(row["accounts"]) and all(valid_string(x) for x in row["accounts"])
-                                   and not set(row["accounts"]).intersection(
-                                       (self.mapping.get("wx_account"), self.mapping.get("wx_id"))))
-                    if not other_group and name not in ("getAccounts", "getDevices", "searchFriendByName"):
-                        partial = True
+                    if self.expected_filter(name, row):
+                        continue
+                    partial = True
                     warning = "部分记录与请求范围不符，已过滤。"
                 if warning not in self.out["warnings"]:
                     self.out["warnings"].append(warning)
@@ -416,7 +523,7 @@ class Session:
         card = {"binding_digest": scrm.input_digest(self.binding), "observed_at": self.out["observed_at"],
                 "account": account, "enabled": account["status"] == 0, "online": account["online"] == 1}
         self.out["environment_card"] = {k: card[k] for k in ("enabled", "online")}
-        self.out["data_path"] = store(self.dest, self.probe_prefix(), card, self.token)
+        self.out["data_path"] = store(self.dest, self.probe_prefix(), card, self.token, kind="probe")
         if not card["enabled"] or not card["online"]:
             self.out["warnings"].append("工作号停用或离线，需核实状态后重新探测。")
 
@@ -448,7 +555,7 @@ class Session:
         records, _ = self.fetch(name, data["params"])
         result = project(name, records, fields, self.out)
         self.out["count"] = len(result)
-        self.out["data_path"] = store(self.dest, self.args.operation, result, self.token)
+        self.out["data_path"] = store(self.dest, self.args.operation, result, self.token, kind="rows")
         self.out["sample"] = []
         if self.args.fields:
             # Never echo names, identifiers, message text or unexpected free text in the terminal.
@@ -498,11 +605,63 @@ class Session:
         if task["operation"] == "group_invite":
             self.scope("groups_members")
         require(self.approval or len(task["targets"]) <= 500, "大范围回读需要签核引用。")
-        result = readback.build_receipt(task, self.normalized, datetime.now(timezone.utc))
-        self.out["truncated"] |= result["truncated"]
-        self.out.update(operation=task["operation"], count=len(task["targets"]),
-                        warnings=self.out["warnings"] + result["warnings"],
-                        data_path=store(self.dest, "readback", result, self.token))
+        failure, completed = None, 0
+        cancelled, reading = None, False
+
+        def interrupt(signum, frame):
+            nonlocal cancelled
+            if cancelled is None:
+                cancelled = ReadInterrupted(signum)
+                # Wake a blocked read or sleep, but never interrupt receipt assembly or storage.
+                if reading:
+                    raise cancelled
+
+        def read_until_error(slot, params):
+            nonlocal failure, completed, reading
+            if failure is not None or cancelled is not None:
+                return [], True
+            try:
+                try:
+                    reading = True
+                    if cancelled is not None:
+                        return [], True
+                    rows, partial = self.normalized(slot, params)
+                finally:
+                    reading = False
+            except (NetworkError, RemoteError, ReadInterrupted) as exc:
+                # Recovery only covers a failed read. Never bypass input or scope guards.
+                failure = exc
+                return [], True
+            if slot != "members":
+                completed += 1
+            return rows, partial
+
+        handlers = {}
+        try:
+            if threading.current_thread() is threading.main_thread():
+                for sig in (signal.SIGINT, signal.SIGTERM):
+                    handlers[sig] = signal.signal(sig, interrupt)
+            result = readback.build_receipt(task, read_until_error, datetime.now(timezone.utc))
+            self.out["truncated"] |= result["truncated"]
+            self.out.update(operation=task["operation"], count=len(task["targets"]),
+                            warnings=self.out["warnings"] + result["warnings"],
+                            data_path=store(self.dest, "readback", result, self.token, kind="receipt"))
+        finally:
+            for sig, handler in handlers.items():
+                signal.signal(sig, handler)
+        if failure is not None or cancelled is not None:
+            self.out["completed_count"] = completed
+            raise failure or cancelled
+
+    def record_error(self, failure):
+        # Redact before cutting so the boundary can never retain a credential prefix.
+        message = sanitize(failure.msg, self.token)[:512]
+        record = {"endpoint": failure.endpoint, "code": failure.code, "msg": message,
+                  "observed_at": datetime.now(timezone.utc).isoformat()}
+        try:
+            self.out["error_path"] = store(self.dest, "error", record, self.token)
+        except (OSError, ValueError):
+            self.out["warnings"].append("业务错误详情未能安全保存，请检查私有工作区。")
 
 
 class Parser(argparse.ArgumentParser):
@@ -517,7 +676,7 @@ def arguments(argv):
         p = sub.add_parser(command, allow_abbrev=False)
         p.add_argument("--binding", type=Path, required=True)
         if command != "doctor":
-            p.add_argument("--output-dir", type=Path, default=Path("runtime/scrm-api"))
+            p.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
             p.add_argument("--page", type=int, default=1)
             p.add_argument("--size", type=int, default=50)
             p.add_argument("--max-pages", type=int)
@@ -526,6 +685,9 @@ def arguments(argv):
         if command in {"read", "readback"}:
             p.add_argument("--input", type=Path, required=True)
             p.add_argument("--probe-file", type=Path)
+        if command == "readback":
+            p.add_argument("--min-interval-ms", type=int, default=200,
+                           help="回读相邻请求间的最短等待毫秒数，默认 200。")
         if command == "read":
             p.add_argument("--operation", required=True)
             p.add_argument("--fields")
@@ -536,13 +698,16 @@ def main(argv=None):
     out = dict(schema_version="scrm-api-output/1.0", command=None, operation=None, endpoints=[],
                observed_at=datetime.now(timezone.utc).isoformat(), network_performed=False, execution_performed=False,
                live_status="not_verified", authorization="not_verified", count=0, pages_read=0, page_total=None,
-               truncated=False, data_path=None, sample=[], warnings=[])
+               truncated=False, data_path=None, sample=[], warnings=[], responses_received=0)
     rc = 0
     session = None
     try:
         args = arguments(argv)
         out["command"] = args.command
         session = Session(args, out)
+        b = session.binding
+        out.update(binding_id=b["binding_id"], binding_revision=b["binding_revision"],
+                   time_zone_assumed=b["time_zone"])
         if args.command == "doctor":
             out.update(status="valid", operations=len(session.registry["operations"]), endpoint_count=len(session.routes))
         elif args.command == "probe":
@@ -557,18 +722,26 @@ def main(argv=None):
     except (Invalid, UnexpectedResult) as exc:
         rc = 2 if not out["network_performed"] else 4
         out["error"] = str(exc)
+        if isinstance(exc, UnexpectedResult):
+            out["failure_kind"] = "unexpected_shape"
+    except ReadInterrupted as exc:
+        rc = 128 + exc.signum
+        out.update(failure_kind="interrupted", error="回读已中断，请核对已保存的回执和未完成的对象。")
     except RemoteError as exc:
         rc = 3
         out.update(code=exc.code, msg="平台返回业务错误，请按业务码和请求时间排查。")
-    except NetworkError:
+        session.record_error(exc)
+    except NetworkError as exc:
         rc = 4
-        out["error"] = "连接、响应结构或工作号范围核对失败，请查阅客户环境记录。"
+        out.update(failure_kind=exc.kind, error=str(exc))
+        if exc.status is not None:
+            out["http_status"] = exc.status
     except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError, OverflowError, RuntimeError):
         rc = 4 if out["network_performed"] else 2
         out["error"] = "本地输入、时区、绑定、返回格式或工作区异常，请核实。"
     out["offline_only"] = not out["network_performed"]
-    if session and hasattr(session, "token"):
-        out = sanitize(out, session.token)
+    if session is not None:
+        out = sanitize(out, session.token, kind="cli")
     print(json.dumps(out, ensure_ascii=False, allow_nan=False))
     return rc
 

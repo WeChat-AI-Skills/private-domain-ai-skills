@@ -96,13 +96,20 @@ def start(project: Path, intent: str = "install") -> dict:
             # Reject a second copy shadowing already enabled skills before writing.
             try:
                 rows = verify_install.list_enabled(project)
-                collisions = sorted({row["name"] for row in rows
-                                     if row.get("enabled") is True and row["name"] in plan["skills"]})
+                collisions = set()
+                for row in rows:
+                    if row.get("enabled") is not True or row["name"] not in plan["skills"]:
+                        continue
+                    path = row.get("path")
+                    if not isinstance(path, str) or not path.strip() or not path.isprintable():
+                        path = "[path unavailable]"
+                    collisions.add(f"{row['name']} -> {path}")
             except HOST_ERRORS:
                 return fallback("host_unverified", "宿主预检不可用，未安装。请检查 Codex 命令和项目加载环境。",
                                 next_action="check_host")
             if collisions:
-                raise ValueError("Enabled skills already exist. Verify original paths: " + ", ".join(collisions))
+                raise ValueError("Enabled skills already exist. Verify original paths:\n"
+                                 + "\n".join(sorted(collisions)))
             check_target(project)
             try:
                 install_skills.install(ROOT, target)

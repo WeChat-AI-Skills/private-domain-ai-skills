@@ -58,7 +58,7 @@ delegated：宿主确有委派、上下文隔离和结果回传能力，且任�
 
 ## 安装与维护位置
 
-- `.agents/skills/` 保留平铺目录及相对引用。v1.5.1 共 17 项。`wechat-scrm-api` 归运营角色，支持工作号核验、授权查询和逐对象回读。客户在自己的环境中运行客户端，使用本地绑定和凭据。
+- `.agents/skills/` 保留平铺目录及相对引用。v1.5.2 共 17 项。`wechat-scrm-api` 归运营角色，支持工作号核验、授权查询和逐对象回读。客户在自己的环境中运行客户端，使用本地绑定和凭据。
 - `private-domain-ops/references/catalog/skill-tree.json` 是七域、28 节点与主责技能映射的维护源。
 - 同目录的 agent-registry.json 声明角色，workflow-registry.json 提供三条可裁剪工作流；它们不执行委派。
 - 角色卡、任务规范、组织大脑规则、首次演练及目录查询脚本均在总控包内，完整安装后可离线读取。
