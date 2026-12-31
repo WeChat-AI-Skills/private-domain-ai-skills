@@ -1,6 +1,6 @@
 # 安装、上岗与更新
 
-适用 v1.5.1，共 17 项技能。固定版本的网络下载步骤在发布后使用。候选验收使用已核验的本地完整包和独立测试目录。
+适用 v1.5.2，共 17 项技能。新项目按下方步骤安装。已安装旧版本的项目请先查看[从 v1.5.1 升级至 v1.5.2](#从-v151-升级至-v152)。
 
 首次使用可把[一句话指令](../README.md#第一次用从这里开始)交给 Agent，由它按[自助安装步骤](agent-start.md)直接处理。以下步骤供手动部署、升级及故障核查。新项目优先安装在当前项目，用户级安装仅在明确指定时使用。
 
@@ -18,7 +18,7 @@
 
 ## 2. 取得固定版本
 
-正式发布后，可从 [v1.5.1 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.5.1) 下载 `private-domain-ai-skills-v1.5.1.zip` 与 `SHA256SUMS.txt`。在空目录中核对这两个附件。固定 ZIP 顶层目录须为 `private-domain-ai-skills-v1.5.1/`。选择下载附件或克隆标签其中一种方式即可。
+可从 [v1.5.2 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.5.2) 下载 `private-domain-ai-skills-v1.5.2.zip` 与 `SHA256SUMS.txt`。在空目录中核对这两个附件。固定 ZIP 顶层目录须为 `private-domain-ai-skills-v1.5.2/`。选择下载附件或克隆标签其中一种方式即可。
 
 **使用发布附件**　在下载目录运行以下命令。摘要文件只包含一行，使用完整 ZIP 的 SHA-256。不要用源码自动归档替换发布附件。
 
@@ -27,25 +27,25 @@ set -eu
 python3 -I -B - <<'CHECK'
 from pathlib import Path
 import hashlib
-name = "private-domain-ai-skills-v1.5.1.zip"
+name = "private-domain-ai-skills-v1.5.2.zip"
 digest = hashlib.sha256(Path(name).read_bytes()).hexdigest()
 if Path("SHA256SUMS.txt").read_text(encoding="ascii").removesuffix("\n") != f"{digest}  {name}":
     raise SystemExit("ZIP 校验未通过，停止安装")
 CHECK
-python3 -I -B -m zipfile -e private-domain-ai-skills-v1.5.1.zip .
-cd private-domain-ai-skills-v1.5.1
+python3 -I -B -m zipfile -e private-domain-ai-skills-v1.5.2.zip .
+cd private-domain-ai-skills-v1.5.2
 ```
 
 **使用固定标签**　在目标项目以外的空目录执行。
 
 ```bash
 set -eu
-git clone --branch v1.5.1 --single-branch https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
+git clone --branch v1.5.2 --single-branch https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
 cd private-domain-ai-skills
-test "$(git rev-parse HEAD)" = "$(git rev-parse 'refs/tags/v1.5.1^{commit}')"
+test "$(git rev-parse HEAD)" = "$(git rev-parse 'refs/tags/v1.5.2^{commit}')"
 ```
 
-核对安装包版本为 `1.5.1`，保留隐藏目录 `.agents`。在完整包根目录运行 `python3 -B scripts/check_all.py`。检查通过后，新项目按第 3 节安装，已有旧版请看第 5 节。固定版本不可用时不改用其他分支。
+核对安装包版本为 `1.5.2`，保留隐藏目录 `.agents`。在完整包根目录运行 `python3 -B scripts/check_all.py`。检查使用合成数据和本机回环服务。若宿主拦截本机连接，记录拦截原因，不能把未完成的检查记为通过。检查通过后，新项目按第 3 节安装，已有旧版请看第 5 节。固定版本不可用时不改用其他分支。
 
 安装器只向指定目标复制技能和安装回执，不登录业务系统，不自动更新。手动调用 `install.sh` 或 `scripts/install_skills.py` 时要写明 `--target`，省略会使用用户级目录。
 
@@ -67,7 +67,7 @@ python3 -B scripts/verify_install.py --project "$PROJECT" --target "$PROJECT/.ag
 
 核验工具比对安装回执、全部技能文件与当前包，调用本机 Codex 的 `skills/list` 强制重扫，检查已启用的真实路径。需在与客户相同的宿主环境运行。只在文件一致、路径唯一且当前版本正确时报告就绪。宿主不可用或旧会话有缓存时，说明缺口，重新打开客户项目再核验，不代替当前模型或业务授权检查。重开前经允许可[保存未完成的草稿](../.agents/skills/wechat-scrm-onboarding/references/handoff.md)。
 
-下一轮对话或重载宿主后，要求 Agent 列出已识别技能及实际路径，对照所用安装包根目录的 `manifest.json` 逐项核对。v1.5.1 的[安装清单](../manifest.json)含 17 项，应包括 [wechat-scrm-api](../.agents/skills/wechat-scrm-api/SKILL.md)。能读取文件不等于宿主已加载。
+下一轮对话或重载宿主后，要求 Agent 列出已识别技能及实际路径，对照所用安装包根目录的 `manifest.json` 逐项核对。v1.5.2 的[安装清单](../manifest.json)含 17 项，应包括 [wechat-scrm-api](../.agents/skills/wechat-scrm-api/SKILL.md)。能读取文件不等于宿主已加载。
 
 从已安装的 `wechat-scrm-onboarding/SKILL.md` 打开同一技能下的 `references/scrm-onboarding-manual.md`。这是[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)的完整正文。只发说明书可从五项菜单开始，也可以跳过菜单直接写稿。安装核对到这里就可以结束。
 
@@ -85,11 +85,15 @@ python3 -B scripts/verify_install.py --project "$PROJECT" --target "$PROJECT/.ag
 
 ## 5. 后续更新与回退
 
-### 从 v1.5.0 升级至 v1.5.1
+### 从 v1.5.1 升级至 v1.5.2
 
-17 项技能的名称和安装路径均不变。请按下方步骤用 v1.5.1 完整包更新原安装，保留项目配置与本地资料。首次安装入口遇到旧版本会停下，避免覆盖已有文件。
+17 项技能的名称和安装路径均不变。请按下方步骤用 v1.5.2 完整包更新原安装，保留项目配置与本地资料。首次安装入口遇到旧版本会停下，避免覆盖已有文件。
 
-### 从 v1.4.3 升级至 v1.5.0 或 v1.5.1
+升级后用 [SCRM 接入指南](../.agents/skills/wechat-scrm-api/references/connect-and-readonly-check.md)中的 `doctor` 离线核对绑定。若提示未填写项，先在客户私有环境补全。升级后在获准范围内重新运行 `probe`。旧快照、原结果或回执中若含误遮盖的标识，请从独立原单和授权接口重新核对。保留旧记录用于对照，不猜测缺失数字。
+
+从 v1.5.0 升级也请先核对原安装目录与回执，再按下方步骤预演。历史步骤见 [v1.5.1 升级说明](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/blob/v1.5.1/docs/quickstart.md)。
+
+### 从 v1.4.3 升级至 v1.5.x
 
 新增 `wechat-scrm-api`。原有 16 项技能的名称和路径保持不变。安装不会赋予任何查询权限。接口文档、凭据、索引和业务数据均保留在客户的私有环境，避免放进安装目录或源码仓库。
 
