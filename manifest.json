@@ -1,6 +1,6 @@
 {
   "name": "wechat-ai-skills",
-  "version": "1.5.0-dev",
+  "version": "1.5.0",
   "registry_version": "1.0",
   "receipt_contract_version": "1.0",
   "skills": [
@@ -187,7 +187,7 @@
         "sales-review",
         "task-reconcile",
         "wechat-activity-customer-handoff",
-        "wechat-scrm-api-guide",
+        "wechat-scrm-api",
         "wechat-scrm-friend-cleanup",
         "wechat-scrm-friend-message",
         "wechat-scrm-group-invite",
@@ -237,7 +237,8 @@
         "docs/verification-v1.4.1.md",
         "docs/verification-v1.4.2.md",
         "docs/verification-v1.4.3.md",
-        "docs/verification-scrm-api-guide.md"
+        "docs/verification-scrm-api-guide.md",
+        "docs/verification-v1.5.0.md"
       ],
       "live_status": "not_verified"
     },
@@ -279,7 +280,8 @@
       "execution_kind": "local_script_and_guided",
       "dependencies": [
         "private-domain-ops",
-        "sales-review"
+        "sales-review",
+        "wechat-scrm-api"
       ],
       "resources": [
         "references/receipt-contract.md",
@@ -290,7 +292,8 @@
         "docs/verification-v1.1.0.md",
         "docs/verification-v1.2.2.md",
         "docs/verification-v1.4.2.md",
-        "docs/verification-v1.4.3.md"
+        "docs/verification-v1.4.3.md",
+        "docs/verification-v1.5.0.md"
       ],
       "live_status": "not_verified"
     },
@@ -319,27 +322,43 @@
       "live_status": "not_verified"
     },
     {
-      "name": "wechat-scrm-api-guide",
-      "path": ".agents/skills/wechat-scrm-api-guide",
+      "name": "wechat-scrm-api",
+      "path": ".agents/skills/wechat-scrm-api",
       "domain": "onboarding",
       "inputs": [
-        "获授权的本地 Markdown 接口文档",
-        "待查接口或待预检的查询参数"
+        "获授权的 SCRM 入口、工作号绑定、凭据引用及查询范围，或本地 Markdown 文档"
       ],
       "outputs": [
-        "本地接口索引、接口定义或查询参数预检结果"
+        "工作号环境卡、只读查询、逐对象回执或离线文档预检结果"
       ],
-      "execution_kind": "local_script",
+      "execution_kind": "local_script_and_guided",
       "dependencies": [
-        "private-domain-ops"
+        "private-domain-ops",
+        "task-reconcile",
+        "wechat-scrm-onboarding",
+        "wechat-scrm-operator"
       ],
       "resources": [
         "agents/openai.yaml",
+        "references/api-profile.json",
+        "references/capabilities.json",
+        "references/connect-and-readonly-check.md",
+        "references/endpoints.json",
+        "references/examples/binding.example.json",
+        "references/examples/synthetic-binding.json",
+        "references/examples/synthetic-readback-receipt.json",
         "references/format.md",
-        "scripts/api_guide.py"
+        "references/gaps-and-limits.md",
+        "references/read-operations.md",
+        "references/readback-mapping.md",
+        "scripts/api_guide.py",
+        "scripts/readback.py",
+        "scripts/scrm_api.py"
       ],
       "validation_evidence": [
-        "docs/verification-scrm-api-guide.md"
+        "docs/verification-v1.5.0.md",
+        "docs/verification-scrm-api-guide.md",
+        "examples/v1.5.0-scrm-api/expected.md"
       ],
       "live_status": "not_verified"
     },

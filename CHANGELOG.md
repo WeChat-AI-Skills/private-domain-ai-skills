@@ -1,9 +1,9 @@
 # 版本记录
 
-## v1.5.0-dev · 尚未发布
+## v1.5.0 · SCRM 只读接口
 
-- 新增 [wechat-scrm-api-guide](.agents/skills/wechat-scrm-api-guide/SKILL.md)。运营角色可为获授权的本地 Markdown 接口文档建索引、查定义、预检查询参数。技能不联网，不发起业务操作。[验证范围](docs/verification-scrm-api-guide.md)
-- 开发版共 17 项技能，保留原有 16 项的名称、安装路径和业务权限。目录沿用七类能力、28 个节点。自助下载仍指向 v1.4.3。升级前备份安装目录和回执，回退时使用独立目录。[兼容说明](docs/quickstart.md#开发版兼容性)
+- 第 17 项技能 [wechat-scrm-api](.agents/skills/wechat-scrm-api/SKILL.md)提供 7 个操作、18 项只读接口，支持按原单核对好友消息、朋友圈和邀群结果。保留本地授权文档检索与参数预检。
+- 自助安装入口和包清单统一为 17 项，升级沿用原 16 项技能目录。客户本地配置、凭据及任务资料不随包分发。详见[安装与升级](docs/quickstart.md)和[验证范围](docs/verification-v1.5.0.md)。
 
 ## v1.4.3 — 2026-12-15
 
