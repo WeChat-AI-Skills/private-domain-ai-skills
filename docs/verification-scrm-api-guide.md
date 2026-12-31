@@ -1,6 +1,6 @@
 # SCRM 接口文档助手验证范围
 
-此页只覆盖第 17 项技能的离线工具。接口客户端与安装验证另见 [v1.5.0 验证](verification-v1.5.0.md)。
+此页只覆盖第 17 项技能的离线工具。接口客户端与安装验证另见 [v1.5.1 验证](verification-v1.5.1.md)。
 
 从完整仓库副本运行 `python3 scripts/check_all.py`。其中 [安装副本测试](../scripts/test_scrm_api_guide.py) 在临时目录安装技能，用[虚构库存文档](../.agents/skills/wechat-scrm-api/references/format.md)验证检索、字段、受控快照和离线预检。
 

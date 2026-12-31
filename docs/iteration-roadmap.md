@@ -1,10 +1,10 @@
 # 能力目录与迭代路线
 
-v1.5.0 共 17 项技能。第 17 项 [SCRM 只读接口](../.agents/skills/wechat-scrm-api/SKILL.md)覆盖授权查询、任务核对和离线文档检索。详见[七类能力与 28 个节点](skill-tree-overview.md)。
+v1.5.1 共 17 项技能。第 17 项 [SCRM 只读接口](../.agents/skills/wechat-scrm-api/SKILL.md)覆盖授权查询、任务核对和离线文档检索。详见[七类能力与 28 个节点](skill-tree-overview.md)。
 
 ## 本版本
 
-[模型与 Agent](architecture.md#模型与-agent)采用 Codex 与 GPT-6.3 Astra 作为项目默认组合。角色目录可查询该选择，安装器不改用户配置。见[v1.5.0 验证](verification-v1.5.0.md)。
+[模型与 Agent](architecture.md#模型与-agent)采用 Codex 与 GPT-6.3 Astra 作为项目默认组合。角色目录可查询该选择，安装器不改用户配置。见[v1.5.1 验证](verification-v1.5.1.md)。
 
 [说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)随上岗技能安装。首次对话按用户意图进入菜单或具体任务，朋友圈可从试写做到多日草案。客户修改过的文件在升级时列出差异。详见[逐节对照](scrm-manual-coverage.md)及[v1.4.0 验证](verification-v1.4.0.md)。
 
