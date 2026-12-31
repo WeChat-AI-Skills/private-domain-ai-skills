@@ -1,6 +1,6 @@
 {
   "schema_version": "skill-tree/1.0",
-  "package_version": "1.5.0-dev",
+  "package_version": "1.5.0",
   "classification_note": "产品七域为本文件的 domain_id；manifest.json registry 1.0 的 domain 为旧登记分类，仅用于兼容。",
   "domains": [
     {
@@ -75,7 +75,8 @@
       "owner_agent": "operations-agent",
       "skill_refs": [
         "wechat-scrm-onboarding",
-        "wechat-scrm-operator"
+        "wechat-scrm-operator",
+        "wechat-scrm-api"
       ],
       "method_coverage": "covered",
       "required_capabilities": [
@@ -93,7 +94,7 @@
       "skill_refs": [
         "wechat-scrm-onboarding",
         "private-domain-ops",
-        "wechat-scrm-api-guide"
+        "wechat-scrm-api"
       ],
       "method_coverage": "covered",
       "required_capabilities": [
@@ -125,7 +126,8 @@
       "skill_refs": [
         "private-domain-ops",
         "task-reconcile",
-        "wechat-scrm-operator"
+        "wechat-scrm-operator",
+        "wechat-scrm-api"
       ],
       "method_coverage": "covered",
       "required_capabilities": [
@@ -459,7 +461,8 @@
       "owner_agent": "review-agent",
       "skill_refs": [
         "task-reconcile",
-        "wechat-scrm-operator"
+        "wechat-scrm-operator",
+        "wechat-scrm-api"
       ],
       "method_coverage": "covered",
       "required_capabilities": [
@@ -612,7 +615,7 @@
       "visibility": "core"
     },
     {
-      "id": "wechat-scrm-api-guide",
+      "id": "wechat-scrm-api",
       "primary_domain": "onboarding",
       "owner_agent": "operations-agent",
       "visibility": "core"
