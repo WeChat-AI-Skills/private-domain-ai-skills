@@ -1,6 +1,6 @@
 # 文档入口
 
-- 开发版 v1.5.0-dev　[SCRM 接口文档助手](../.agents/skills/wechat-scrm-api-guide/SKILL.md) · [支持格式](../.agents/skills/wechat-scrm-api-guide/references/format.md) · [验证范围](verification-scrm-api-guide.md)
+- v1.5.0　[自助安装](agent-start.md) · [SCRM 只读接口](../.agents/skills/wechat-scrm-api/SKILL.md) · [验证范围](verification-v1.5.0.md)
 - v1.4.3　[Agent 自助安装](agent-start.md) · [逐图核对](../.agents/skills/wechat-scrm-onboarding/references/visual-review.md) · [验收边界](verification-v1.4.3.md)
 - v1.4.2　[安装核验与重开接续](quickstart.md) · [活动与接力](../.agents/skills/private-domain-ops/references/campaign-handoff.md) · [验收边界](verification-v1.4.2.md)
 - v1.4.1　[模型与 Agent](architecture.md#模型与-agent) · [在 Codex 中确认 GPT-6.3 Astra](quickstart.md#确认当前模型) · [项目默认值与角色登记](../.agents/skills/private-domain-ops/references/catalog/agent-registry.json) · [本版验证](verification-v1.4.1.md)。

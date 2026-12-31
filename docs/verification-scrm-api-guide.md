@@ -1,8 +1,8 @@
 # SCRM 接口文档助手验证范围
 
-开发分支的第 17 项技能，现场状态为 `not_verified`。现有正式安装包保留其发布时的清单。
+此页只覆盖第 17 项技能的离线工具。接口客户端与安装验证另见 [v1.5.0 验证](verification-v1.5.0.md)。
 
-从完整开发副本运行 `python3 scripts/check_all.py`。其中 [安装副本测试](../scripts/test_scrm_api_guide.py) 在临时目录安装技能，用[虚构库存文档](../.agents/skills/wechat-scrm-api-guide/references/format.md)验证检索、字段、受控快照和离线预检。
+从完整仓库副本运行 `python3 scripts/check_all.py`。其中 [安装副本测试](../scripts/test_scrm_api_guide.py) 在临时目录安装技能，用[虚构库存文档](../.agents/skills/wechat-scrm-api/references/format.md)验证检索、字段、受控快照和离线预检。
 
 | 场景 | 验证标准 |
 | --- | --- |
