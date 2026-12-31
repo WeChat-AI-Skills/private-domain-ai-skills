@@ -15,7 +15,7 @@
 | 节点 | 能力 | 主责角色 | 当前方法覆盖 | 可复用技能 | 结果要求与缺口 |
 | --- | --- | --- | --- | --- | --- |
 | ONB-01 | 确认账号与权限 | 运营 Agent | 已有方法/脚本 | [wechat-scrm-onboarding](../../.agents/skills/wechat-scrm-onboarding/SKILL.md)、[wechat-scrm-operator](../../.agents/skills/wechat-scrm-operator/SKILL.md) | 记录企业、工作号、权限与查询入口；随包工具与会话检查已提供；客户真实宿主、登录与权限需现场核对 |
-| ONB-02 | 读取业务资料 | 超级 Agent | 已有方法/脚本 | [wechat-scrm-onboarding](../../.agents/skills/wechat-scrm-onboarding/SKILL.md)、[private-domain-ops](../../.agents/skills/private-domain-ops/SKILL.md) | 来源、版本、时间和范围可追溯；资料访问与时效按客户环境核对 |
+| ONB-02 | 读取业务资料 | 超级 Agent | 已有方法/脚本 | [wechat-scrm-onboarding](../../.agents/skills/wechat-scrm-onboarding/SKILL.md)、[private-domain-ops](../../.agents/skills/private-domain-ops/SKILL.md)、[wechat-scrm-api-guide](../../.agents/skills/wechat-scrm-api-guide/SKILL.md) | 来源、版本、时间和范围可追溯；资料访问与时效按客户环境核对。接口文档仅供离线查阅和参数预检 |
 | ONB-03 | 拆解任务与排期 | 超级 Agent | 已有方法/脚本 | [private-domain-ops](../../.agents/skills/private-domain-ops/SKILL.md) | 任务含目标、负责角色、依赖和验收条件；真实委派依赖宿主支持 |
 | ONB-04 | 异常处理与转人工 | 超级 Agent | 已有方法/脚本 | [private-domain-ops](../../.agents/skills/private-domain-ops/SKILL.md)、[task-reconcile](../../.agents/skills/task-reconcile/SKILL.md)、[wechat-scrm-operator](../../.agents/skills/wechat-scrm-operator/SKILL.md) | 保留原任务、未知结果及等待接管状态；接管渠道与回执需客户配置 |
 
