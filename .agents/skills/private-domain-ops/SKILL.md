@@ -20,7 +20,7 @@ license: MIT
 
 说“继续上岗”时，先按[上岗进度](../wechat-scrm-onboarding/references/handoff.md)核对本项目的未完目标。只安装就在核对后停止。没有目标时不自行选商品。仅在用户要求示例时才完成[随包演练](references/examples/first-task.md)。按需读取[七类目录](references/catalog/skill-tree.json)定位节点和当前缺口。可在本技能目录运行 `python3 scripts/catalog.py --domain moments`，也支持 `--node MOM-03`、`--role content-agent`、`--workflow moments-delivery`；查询工具不联网、不执行业务。
 
-收到本地 SCRM API 文档，要求整理索引、查定义或预检查询参数时，直接使用 [SCRM 接口文档助手](../wechat-scrm-api-guide/SKILL.md)。只处理获授权的本地资料，不登录或调用业务系统。
+查 SCRM 工作号、客户、消息、动态、群成员或任务结果时，如有客户授权的接口绑定，使用 [SCRM 只读接口](../wechat-scrm-api/SKILL.md)。只要求查阅文档时走离线检索和参数检查，不连接后台。
 
 遇到会员活动、沉睡唤醒或从异常中接手时，读[活动与接力](references/campaign-handoff.md)。先把老板的目标拆成互不阻塞的事项。每项都要有原始依据。不要从交接标题推断用途，读实际正文。对账时传独立原单，不能把回执当成原单。
 
