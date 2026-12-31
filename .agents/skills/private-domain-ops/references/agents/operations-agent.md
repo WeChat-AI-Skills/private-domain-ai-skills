@@ -9,6 +9,8 @@
 
 可复用技能：[wechat-scrm-onboarding](../../../wechat-scrm-onboarding/SKILL.md)、[campaign-invite](../../../campaign-invite/SKILL.md)、[wechat-scrm-group-invite](../../../wechat-scrm-group-invite/SKILL.md)、[audit-youzan-cart-nonbuyers](../../../audit-youzan-cart-nonbuyers/SKILL.md)、[wechat-scrm-friend-cleanup](../../../wechat-scrm-friend-cleanup/SKILL.md)
 
+需要查阅本地接口文档时，用 [wechat-scrm-api-guide](../../../wechat-scrm-api-guide/SKILL.md) 整理获授权的 Markdown、查定义或预检查询参数。默认只在内存中生成索引，按需保存到本机私有目录。预检结果不能证明服务端行为。
+
 本套 SCRM 的连接、图文/任务消息页面操作与原任务回读使用 [wechat-scrm-operator](../../../wechat-scrm-operator/SKILL.md)。同一操作会话只由一个执行者控制，其他角色可准备资料；实际业务授权仍按任务核对。
 
 读取本任务的[任务、上下文与结果约定](../contracts/task-and-result.md)。专业角色只拿完成本任务所需上下文。工具权限取决于当前企业、账号、对象、动作与有效授权，不由角色名称授予。
