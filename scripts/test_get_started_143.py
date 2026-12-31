@@ -62,9 +62,9 @@ class PublicEntry(unittest.TestCase):
         src = Path(boot.__file__).resolve()
         root = src.parents[1]
         meta = json.loads((root/"manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(boot.VERSION, "1.5.0")
-        self.assertEqual(boot.NAME, "private-domain-ai-skills-v1.5.0")
-        self.assertEqual(boot.URL, "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.0/")
+        self.assertEqual(boot.VERSION, "1.5.1")
+        self.assertEqual(boot.NAME, "private-domain-ai-skills-v1.5.1")
+        self.assertEqual(boot.URL, "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.1/")
         self.assertEqual((meta["version"], len(meta["skills"])), (boot.VERSION, 17))
         self.assertEqual({row["name"] for row in meta["skills"]}, boot.SKILLS)
         self.assertIn("wechat-scrm-api", boot.SKILLS)
@@ -98,8 +98,8 @@ class PublicEntry(unittest.TestCase):
 
     def test_release_urls_and_start_intent_with_offline_transport(self):
         sums, archive = fixture()
-        root = "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.0/"
-        payloads = {root + "SHA256SUMS.txt": sums, root + "private-domain-ai-skills-v1.5.0.zip": archive}
+        root = "https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v1.5.1/"
+        payloads = {root + "SHA256SUMS.txt": sums, root + "private-domain-ai-skills-v1.5.1.zip": archive}
         requests = []
 
         def offline(url, timeout):
@@ -177,7 +177,7 @@ class PublicEntry(unittest.TestCase):
                          [("SHA256SUMS.txt", 1024), (boot.NAME + ".zip", boot.MAX_BYTES)])
         self.assertEqual(code, 0)
         self.assertEqual(result["next_action"], "stop")
-        self.assertEqual(result["distribution"], {"version": "1.5.0", "sha256": hashlib.sha256(blob).hexdigest(),
+        self.assertEqual(result["distribution"], {"version": "1.5.1", "sha256": hashlib.sha256(blob).hexdigest(),
                                                   "url": boot.URL + boot.NAME + ".zip"})
         self.assertEqual(run.call_args.args[0][-4:], ["--project", str(self.path), "--intent", "install"])
         self.assertFalse(run.call_args.kwargs["cwd"].exists())

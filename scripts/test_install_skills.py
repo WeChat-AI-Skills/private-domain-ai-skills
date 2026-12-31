@@ -117,7 +117,9 @@ class InstallTests(unittest.TestCase):
                           "references/read-operations.md",
                           "references/readback-mapping.md",
                           "scripts/api_guide.py",
+                          "scripts/page_checks.py",
                           "scripts/readback.py",
+                          "scripts/result_checks.py",
                           "scripts/scrm_api.py"})
         after = installer.hashes(self.target)
         with self.assertRaisesRegex(ValueError, "omits installed skills"):

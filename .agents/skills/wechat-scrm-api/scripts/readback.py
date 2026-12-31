@@ -7,6 +7,7 @@ import re
 
 CONTEXT = ("contract_version", "mode", "task_id", "tenant_id", "account_id", "operation", "content_version")
 STAGES = {"message_send": "sent", "moments_schedule": "published", "group_invite": "invitation_sent"}
+MESSAGE_KINDS = {"message_send": 1, "group_invite": 6}
 
 
 def _identifier(value):
@@ -37,6 +38,9 @@ def _validate(task):
     if (not all(_identifier(task.get(k)) for k in CONTEXT) or task["contract_version"] != "1.0"
             or task["mode"] != "connected_readonly" or task["operation"] not in STAGES):
         raise ValueError("Invalid task context")
+    if task["operation"] in MESSAGE_KINDS and "kind" in task:
+        if type(task["kind"]) is not int or task["kind"] != MESSAGE_KINDS[task["operation"]]:
+            raise ValueError("Unsupported message kind for this operation")
     if not isinstance(task.get("content"), str) or not task["content"].strip():
         raise ValueError("Original content required")
     start, end = _instant(task.get("start")), _instant(task.get("end"))
@@ -58,23 +62,43 @@ def _scoped(row, task):
 
 
 def _matches(row, task, target, start, end):
-    if not _scoped(row, task) or row.get("content") != task["content"]:
+    """Return None if the row could still match but evidence is incomplete."""
+    op = task["operation"]
+    expected = {key: task[key] for key in CONTEXT if key in row or key == "account_id"}
+    if op != "moments_schedule" or "target_id" in row:
+        expected["target_id"] = target
+    if op == "group_invite":
+        expected["room_id"] = task["room_id"]
+    # A missing identity cannot turn a second plausible event into a unique match.
+    incomplete = False
+    for key, value in expected.items():
+        if not _identifier(row.get(key)):
+            incomplete = True
+        elif row[key] != value:
+            return False
+    if not isinstance(row.get("content"), str):
+        incomplete = True
+    elif row["content"] != task["content"]:
         return False
+    if op == "moments_schedule":
+        if row.get("own") is False:
+            return False
+        incomplete |= row.get("own") is not True
+    else:
+        for key, expected_value in (("outgoing", 1), ("kind", MESSAGE_KINDS[op])):
+            value = row.get(key)
+            if type(value) is not int or (key == "outgoing" and value not in (0, 1)) or (key == "kind" and value < 1):
+                incomplete = True
+            elif value != expected_value:
+                return False
     when = row.get("occurred_at")
     try:
         moment = datetime.fromtimestamp(when, timezone.utc) if type(when) is int else _instant(when)
     except (ValueError, OverflowError, OSError):
-        return False
+        return None
     if not start <= moment <= end:
         return False
-    if task["operation"] == "moments_schedule":
-        return row.get("own") is True and row.get("target_id", target) == target
-    outgoing = row.get("outgoing")
-    if row.get("target_id") != target or type(outgoing) not in (int, bool) or outgoing != 1:
-        return False
-    if task["operation"] == "group_invite":
-        return type(row.get("kind")) is int and row["kind"] == 6 and row.get("room_id") == task["room_id"]
-    return row.get("kind") != 6
+    return None if incomplete else True
 
 
 def _unknown(target, reason):
@@ -84,7 +108,13 @@ def _unknown(target, reason):
 def _item(task, target, rows, truncated, start, end, observed):
     if truncated:
         return _unknown(target, "truncated")
-    hits = [r for r in rows if _matches(r, task, target, start, end)]
+    hits = []
+    for row in rows:
+        match = _matches(row, task, target, start, end)
+        if match is None:
+            return _unknown(target, "incomplete_evidence")
+        if match:
+            hits.append(row)
     if len(hits) != 1:
         return _unknown(target, "ambiguous" if hits else "no_match")
     row, op = hits[0], task["operation"]
@@ -105,17 +135,25 @@ def _item(task, target, rows, truncated, start, end, observed):
             "evidence_ref": f"api:{endpoint}:{event}", "verified_at": observed}
 
 
-def _membership(task, read):
+def _membership(task, read, result):
     room = task["room_id"]
     rows, truncated = read("members", room_id=room)
-    if any(not _scoped(row, task) or row.get("room_id") != room
-           or not _identifier(row.get("target_id")) for row in rows):
-        truncated = True
-    counts = Counter(row["target_id"] for row in rows) if not truncated else {}
-    return [{"target_id": target,
-             "status": "unknown" if truncated or counts.get(target, 0) > 1 else
-                       "present" if target in counts else "absent"}
-            for target in task["targets"]]
+    members = set()
+    for row in rows:
+        target = row.get("target_id")
+        if not _scoped(row, task) or row.get("room_id") != room or not _identifier(target):
+            result["warnings"].append("invalid_member_evidence")
+            truncated = True
+            break
+        if target in members:
+            # An overlapping page can hide another member, including an absent target.
+            result["warnings"].append("duplicate_member_id")
+            truncated = True
+            break
+        members.add(target)
+    result["truncated"] |= truncated
+    return [{"target_id": target, "status": "unknown" if truncated else
+             "present" if target in members else "absent"} for target in task["targets"]]
 
 
 def _relations(task, read):
@@ -123,8 +161,8 @@ def _relations(task, read):
     labels = {0: "normal", 1: "deleted", 2: "deleted_by_peer"}
     for target in task["targets"]:
         rows, truncated = read("relations", target_id=target)
-        hits = [r for r in rows if _scoped(r, task) and r.get("target_id") == target]
-        code = hits[0].get("status") if len(hits) == 1 and not truncated else None
+        row = rows[0] if len(rows) == 1 and not truncated else {}
+        code = row.get("status") if _scoped(row, task) and row.get("target_id") == target else None
         checks.append({"target_id": target, "status": labels.get(code, "unknown")
                        if type(code) is int else "unknown"})
     return checks
@@ -181,5 +219,5 @@ def build_receipt(task, fetch, now):
             items[index] = _unknown(item["target_id"], "event_conflict")
     if op == "group_invite":
         result["room_id"] = task["room_id"]
-        result["membership"] = _membership(task, read)
+        result["membership"] = _membership(task, read, result)
     return result

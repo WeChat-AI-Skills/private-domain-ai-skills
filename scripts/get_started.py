@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 NAME = f"private-domain-ai-skills-v{VERSION}"
 URL = f"https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/download/v{VERSION}/"
 HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}

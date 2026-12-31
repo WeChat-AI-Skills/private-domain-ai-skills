@@ -1,5 +1,6 @@
 # 文档入口
 
+- v1.5.1　[自助安装](agent-start.md) · [从旧版升级](quickstart.md) · [SCRM 查询与回执核对](verification-v1.5.1.md)
 - v1.5.0　[自助安装](agent-start.md) · [SCRM 只读接口](../.agents/skills/wechat-scrm-api/SKILL.md) · [验证范围](verification-v1.5.0.md)
 - v1.4.3　[Agent 自助安装](agent-start.md) · [逐图核对](../.agents/skills/wechat-scrm-onboarding/references/visual-review.md) · [验收边界](verification-v1.4.3.md)
 - v1.4.2　[安装核验与重开接续](quickstart.md) · [活动与接力](../.agents/skills/private-domain-ops/references/campaign-handoff.md) · [验收边界](verification-v1.4.2.md)
