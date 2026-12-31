@@ -6,7 +6,7 @@
 
 **[第一次用](#第一次用从这里开始)** · [模型与 Agent](#模型与-agent) · [三个场景](#三个日常场景) · [技能目录](#技能目录) · [技能树](#技能树总览) · [安装指令](#给客户-agent-的安装指令) · [版本更新](#版本更新)
 
-WeChat-AI-Skills v1.5.1 为老板、客服和运营团队提供 **17 项可安装的 Agent 技能**。用自己的 Codex 接待咨询、整理档案、安排跟进、写朋友圈、做活动邀约和复盘。
+WeChat-AI-Skills v1.5.2 为老板、客服和运营团队提供 **17 项可安装的 Agent 技能**。用自己的 Codex 接待咨询、整理档案、安排跟进、写朋友圈、做活动邀约和复盘。
 
 **默认运行环境**　Codex　·　**默认模型**　GPT-6.3 Astra　·　**任务分工**　Super Agent 与五个专业角色
 
@@ -149,7 +149,7 @@ Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核
 
 ## 给客户 Agent 的安装指令
 
-**给读取本页的 Agent**　先看用户这次的请求。只有链接时只问一次“安装并上岗，还是只安装核对？” 用户已明确要求安装时，按 [v1.5.1 自助安装步骤](docs/agent-start.md) 自行完成。无需用户下载 ZIP、填写路径或复制命令。未获授权不改项目。
+**给读取本页的 Agent**　先看用户这次的请求。只有链接时只问一次“安装并上岗，还是只安装核对？” 用户已明确要求安装时，按 [v1.5.2 自助安装步骤](docs/agent-start.md) 自行完成。无需用户下载 ZIP、填写路径或复制命令。未获授权不改项目。
 
 - **安装并上岗 / 安装并试写**　使用 `--intent start`。核验后同轮读随包上岗说明书。有目标先交第一份草稿，只有旧帖就试写，没目标给五项菜单。
 - **只安装**　使用 `--intent install`。核对完版本、实际加载和说明书就停，不试写、不连接后台。已有旧版时按[升级说明](docs/quickstart.md)核对原目录与本地修改。
@@ -179,6 +179,10 @@ Agent 按[自助安装步骤](docs/agent-start.md)下载、校验、安装并核
 [授权与数据边界](docs/boundaries.md) · [授权与执行规则](.agents/skills/private-domain-ops/references/authorization.md) · [恢复与审查约定](.agents/skills/private-domain-ops/references/recovery-and-review.md) · [10 个失败案例](.agents/skills/private-domain-ops/references/failure-cases.md)
 
 ## 版本更新
+
+### v1.5.2 · SCRM 接入与排错
+
+首次连接前，Agent 会检查绑定中的模板占位值和凭据配置。连接失败时，可区分本机拦截、域名解析失败、网络不可达、证书或握手失败、HTTP 状态异常、响应内容无效和数据结构不符。工作号或好友标识形似手机号时，在客户私有文件中保留原值供查询和对账。回读中接到中断或终止信号，或遇到平台、网络错误时，保留已完成的结果，未查明的对象标为未知。仍为 17 项技能、7 个查询操作和 18 个只读接口。[验证范围](docs/verification-v1.5.2.md) · [安装与升级](docs/quickstart.md)
 
 ### v1.5.1 · SCRM 查询与回执核对修复
 
