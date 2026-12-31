@@ -1,6 +1,8 @@
 # 客户 Codex 连接与操作 SCRM
 
-当前版本 v1.4.3，共 16 项技能。随包的[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)覆盖新手对话和操作指引。客户现场未验证。
+本页的自助安装使用正式版 v1.4.3，共 16 项技能。随包的[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)覆盖新手对话和操作指引。客户现场未验证。
+
+开发版另含 [SCRM 接口文档助手](../.agents/skills/wechat-scrm-api-guide/SKILL.md)，可在本地查阅接口定义、预检查询参数。这项工作无需连接后台。
 
 ## 安装后从这里开始
 
