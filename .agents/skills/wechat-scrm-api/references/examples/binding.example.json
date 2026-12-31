@@ -1,0 +1,60 @@
+{
+  "schema_version": "scrm-binding/1.0",
+  "binding_id": "customer-local-binding",
+  "binding_revision": 1,
+  "environment": "customer",
+  "entry_url": "https://scrm.example.invalid/",
+  "allow_http": false,
+  "tenant_id": "customer-tenant-id",
+  "account_id": "customer-work-account-id",
+  "time_zone": "Asia/Taipei",
+  "adapter": {
+    "provider_id": "customer-scrm",
+    "adapter_id": "supplied-scrm-api",
+    "adapter_version": "1.0",
+    "transport": "api"
+  },
+  "host": {
+    "name": "customer-observed-name",
+    "version": "customer-observed-version",
+    "tool_ref": "wechat-scrm-api/scripts/scrm_api.py",
+    "session_ref": "env:WECHAT_SCRM_API_TOKEN"
+  },
+  "operations": {
+    "accounts_list": {
+      "availability": "unknown",
+      "checked_at": null,
+      "evidence_ref": null
+    },
+    "customers_search": {
+      "availability": "unknown",
+      "checked_at": null,
+      "evidence_ref": null
+    },
+    "tags_list": {
+      "availability": "unknown",
+      "checked_at": null,
+      "evidence_ref": null
+    },
+    "messages_history": {
+      "availability": "unknown",
+      "checked_at": null,
+      "evidence_ref": null
+    },
+    "moments_history": {
+      "availability": "unknown",
+      "checked_at": null,
+      "evidence_ref": null
+    },
+    "groups_members": {
+      "availability": "unknown",
+      "checked_at": null,
+      "evidence_ref": null
+    },
+    "metrics_query": {
+      "availability": "unknown",
+      "checked_at": null,
+      "evidence_ref": null
+    }
+  }
+}

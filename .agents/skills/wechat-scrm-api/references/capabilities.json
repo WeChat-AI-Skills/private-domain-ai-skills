@@ -1,0 +1,683 @@
+{
+  "schema_version": "scrm-capabilities/1.0",
+  "live_status": "not_verified",
+  "adapters": [
+    {
+      "adapter_id": "supplied-scrm-api",
+      "adapter_version": "1.0",
+      "transport": "api",
+      "operation_ids": [
+        "accounts_list",
+        "customers_search",
+        "tags_list",
+        "messages_history",
+        "moments_history",
+        "groups_members",
+        "metrics_query"
+      ],
+      "execution_kind": "local_client",
+      "live_status": "not_verified"
+    }
+  ],
+  "operations": {
+    "accounts_list": {
+      "capability_id": "accounts.list",
+      "capability_version": "1.0",
+      "effect": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "getAccounts": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          "getDevices": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "page"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "status_stages": {
+        "succeeded": [
+          "queried"
+        ],
+        "failed": [
+          "failed"
+        ],
+        "unknown": [
+          "unknown"
+        ]
+      }
+    },
+    "customers_search": {
+      "capability_id": "customers.search",
+      "capability_version": "1.0",
+      "effect": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "getFriends": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "type": "integer"
+              },
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "friend_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "wx_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "remark": {
+                "type": "string",
+                "minLength": 1
+              },
+              "phone": {
+                "type": "string",
+                "minLength": 1
+              },
+              "nickname": {
+                "type": "string",
+                "minLength": 1
+              },
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "update_time": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "page",
+              "size"
+            ],
+            "additionalProperties": false
+          },
+          "searchFriendByName": {
+            "type": "object",
+            "properties": {
+              "nickname": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "nickname"
+            ],
+            "additionalProperties": false
+          },
+          "checkFriend": {
+            "type": "object",
+            "properties": {
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "friend_wx": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "account_wx",
+              "friend_wx"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "status_stages": {
+        "succeeded": [
+          "queried"
+        ],
+        "failed": [
+          "failed"
+        ],
+        "unknown": [
+          "unknown"
+        ]
+      }
+    },
+    "tags_list": {
+      "capability_id": "tags.list",
+      "capability_version": "1.0",
+      "effect": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "getLabels": {
+            "type": "object",
+            "properties": {
+              "account_wx": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "minLength": 1,
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "account_wx"
+            ],
+            "additionalProperties": false
+          },
+          "getProductTag": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "status_stages": {
+        "succeeded": [
+          "queried"
+        ],
+        "failed": [
+          "failed"
+        ],
+        "unknown": [
+          "unknown"
+        ]
+      }
+    },
+    "messages_history": {
+      "capability_id": "messages.history",
+      "capability_version": "1.0",
+      "effect": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "getMessage": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "friend_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keyword": {
+                "type": "string",
+                "minLength": 1
+              },
+              "get_interval": {
+                "type": "integer"
+              },
+              "start_time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "msg_type": {
+                "type": "integer"
+              },
+              "time_sort": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "page",
+              "account_wx"
+            ],
+            "additionalProperties": false
+          },
+          "getMsgByDate": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "get_interval": {
+                "type": "integer"
+              },
+              "date": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "page",
+              "account_wx"
+            ],
+            "additionalProperties": false
+          },
+          "getConversations": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "wx_id": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "page",
+              "size",
+              "account_wx"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "status_stages": {
+        "succeeded": [
+          "queried"
+        ],
+        "failed": [
+          "failed"
+        ],
+        "unknown": [
+          "unknown"
+        ]
+      }
+    },
+    "moments_history": {
+      "capability_id": "moments.history",
+      "capability_version": "1.0",
+      "effect": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "friendSns": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "keyword": {
+                "type": "string",
+                "minLength": 1
+              },
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "friend_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "snsId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "is_myself": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "size",
+              "account_wx"
+            ],
+            "additionalProperties": false
+          },
+          "snsLog": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "start_time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "friend_wx": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "page",
+              "account_wx",
+              "start_time",
+              "end_time"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "status_stages": {
+        "succeeded": [
+          "queried"
+        ],
+        "failed": [
+          "failed"
+        ],
+        "unknown": [
+          "unknown"
+        ]
+      }
+    },
+    "groups_members": {
+      "capability_id": "groups.members",
+      "capability_version": "1.0",
+      "effect": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "getGroups": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "account_wx": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "minLength": 1,
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "search_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keyword": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "page",
+              "size"
+            ],
+            "additionalProperties": false
+          },
+          "getGroupFriends": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "room_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "nickname": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "page",
+              "size",
+              "room_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "status_stages": {
+        "succeeded": [
+          "queried"
+        ],
+        "failed": [
+          "failed"
+        ],
+        "unknown": [
+          "unknown"
+        ]
+      }
+    },
+    "metrics_query": {
+      "capability_id": "metrics.query",
+      "capability_version": "1.0",
+      "effect": "read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "messageStatistics": {
+            "type": "object",
+            "properties": {
+              "account_wx": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "minLength": 1,
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "start_date": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_date": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "account_wx",
+              "start_date",
+              "end_date"
+            ],
+            "additionalProperties": false
+          },
+          "simpleStatistics": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "account_wx": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "minLength": 1,
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "getNewFriendCount": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": [
+                  "integer",
+                  "array"
+                ],
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minLength": 1
+                }
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "getSnsCommentLikeCount": {
+            "type": "object",
+            "properties": {
+              "account_wx": {
+                "type": "string",
+                "minLength": 1
+              },
+              "friend_wx": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "start_time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_time": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "account_wx"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "status_stages": {
+        "succeeded": [
+          "queried"
+        ],
+        "failed": [
+          "failed"
+        ],
+        "unknown": [
+          "unknown"
+        ]
+      }
+    }
+  }
+}

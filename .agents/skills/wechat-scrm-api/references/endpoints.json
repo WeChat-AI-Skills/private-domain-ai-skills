@@ -1,0 +1,775 @@
+{
+  "schema_version": "scrm-api-endpoints/1.0",
+  "live_status": "not_verified",
+  "endpoints": {
+    "getAccounts": {
+      "operation": "accounts_list",
+      "method": "POST",
+      "path": "/api/getAccounts",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        }
+      },
+      "fields": [
+        "account_id",
+        "nickname",
+        "wx_id",
+        "wx_account",
+        "device_id",
+        "device_name",
+        "friend_num",
+        "group_num",
+        "status",
+        "online",
+        "staff_username"
+      ],
+      "paginated": true,
+      "time_fields": {}
+    },
+    "getDevices": {
+      "operation": "accounts_list",
+      "method": "POST",
+      "path": "/api/getDevices",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        }
+      },
+      "fields": [
+        "id",
+        "device_model",
+        "device_name",
+        "status"
+      ],
+      "paginated": true,
+      "time_fields": {}
+    },
+    "getFriends": {
+      "operation": "customers_search",
+      "method": "POST",
+      "path": "/api/getFriends",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "size": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "status": {
+          "types": [
+            "int"
+          ],
+          "required": false
+        },
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "friend_wx": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "wx_id": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "remark": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "phone": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "nickname": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "time": {
+          "types": [
+            "int"
+          ],
+          "required": false
+        },
+        "update_time": {
+          "types": [
+            "int"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "friend_id",
+        "account_id",
+        "account_wx",
+        "account_wxid",
+        "nickname",
+        "remark",
+        "status",
+        "wx_id",
+        "wx_account",
+        "source",
+        "add_time",
+        "label",
+        "last_msg_time",
+        "last_reply_time",
+        "product_tag_now",
+        "create_time",
+        "update_time",
+        "phone"
+      ],
+      "paginated": true,
+      "time_fields": {
+        "time": "epoch",
+        "update_time": "epoch"
+      }
+    },
+    "searchFriendByName": {
+      "operation": "customers_search",
+      "method": "POST",
+      "path": "/api/searchFriendByName",
+      "effect": "read",
+      "request": {
+        "nickname": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        }
+      },
+      "fields": [
+        "nickname",
+        "remark",
+        "wx_id",
+        "wx_account",
+        "add_time",
+        "label",
+        "last_msg_time",
+        "account_wx",
+        "staffer_name",
+        "department_name"
+      ],
+      "paginated": false,
+      "time_fields": {}
+    },
+    "checkFriend": {
+      "operation": "customers_search",
+      "method": "POST",
+      "path": "/api/checkFriend",
+      "effect": "read",
+      "request": {
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "friend_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        }
+      },
+      "fields": [
+        "is_friend"
+      ],
+      "paginated": false,
+      "time_fields": {}
+    },
+    "getLabels": {
+      "operation": "tags_list",
+      "method": "POST",
+      "path": "/api/getLabels",
+      "effect": "read",
+      "request": {
+        "account_wx": {
+          "types": [
+            "string",
+            "array"
+          ],
+          "required": true
+        }
+      },
+      "fields": [
+        "label_name",
+        "friend_count",
+        "account_wx",
+        "account_wxid",
+        "create_time"
+      ],
+      "paginated": false,
+      "time_fields": {}
+    },
+    "getProductTag": {
+      "operation": "tags_list",
+      "method": "POST",
+      "path": "/api/getProductTag",
+      "effect": "read",
+      "request": {},
+      "fields": [
+        "_id",
+        "name",
+        "level",
+        "pid",
+        "children"
+      ],
+      "paginated": false,
+      "time_fields": {}
+    },
+    "getMessage": {
+      "operation": "messages_history",
+      "method": "POST",
+      "path": "/api/getMessage",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "friend_wx": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "keyword": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "get_interval": {
+          "types": [
+            "int"
+          ],
+          "required": false
+        },
+        "start_time": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "end_time": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "msg_type": {
+          "types": [
+            "int"
+          ],
+          "required": false
+        },
+        "time_sort": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "type",
+        "msg_id",
+        "content",
+        "status",
+        "is_send",
+        "friend_wx",
+        "create_time"
+      ],
+      "paginated": true,
+      "time_fields": {
+        "start_time": "datetime",
+        "end_time": "datetime"
+      }
+    },
+    "getMsgByDate": {
+      "operation": "messages_history",
+      "method": "POST",
+      "path": "/api/getMsgByDate",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "get_interval": {
+          "types": [
+            "int"
+          ],
+          "required": false
+        },
+        "date": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "type",
+        "msg_id",
+        "content",
+        "status",
+        "is_send",
+        "friend_wx",
+        "create_time"
+      ],
+      "paginated": true,
+      "time_fields": {
+        "date": "date"
+      }
+    },
+    "getConversations": {
+      "operation": "messages_history",
+      "method": "POST",
+      "path": "/api/getConversations",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "size": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "wx_id": {
+          "types": [
+            "array"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "conversation_id",
+        "relation_id",
+        "wx_id",
+        "nickname",
+        "type",
+        "unread_num",
+        "last_content",
+        "last_content_time"
+      ],
+      "paginated": true,
+      "time_fields": {}
+    },
+    "friendSns": {
+      "operation": "moments_history",
+      "method": "POST",
+      "path": "/api/friendSns",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "size": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "keyword": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "friend_wx": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "snsId": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "is_myself": {
+          "types": [
+            "int"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "sns_id",
+        "snsId",
+        "wx_id",
+        "nickname",
+        "content",
+        "medias",
+        "type",
+        "create_time",
+        "comment_num",
+        "like_num"
+      ],
+      "paginated": true,
+      "time_fields": {}
+    },
+    "snsLog": {
+      "operation": "moments_history",
+      "method": "POST",
+      "path": "/api/snsLog",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "start_time": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "end_time": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "friend_wx": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "sns_id",
+        "nickname",
+        "content",
+        "type",
+        "create_time",
+        "comment_num",
+        "like_num",
+        "comments",
+        "likes"
+      ],
+      "paginated": true,
+      "time_fields": {
+        "start_time": "datetime",
+        "end_time": "datetime"
+      }
+    },
+    "getGroups": {
+      "operation": "groups_members",
+      "method": "POST",
+      "path": "/api/getGroups",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "size": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "account_wx": {
+          "types": [
+            "string",
+            "array"
+          ],
+          "required": false
+        },
+        "search_key": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "keyword": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "group_id",
+        "room_id",
+        "nickname",
+        "friend_num",
+        "roomowner",
+        "roomowner_name",
+        "accounts"
+      ],
+      "paginated": true,
+      "time_fields": {}
+    },
+    "getGroupFriends": {
+      "operation": "groups_members",
+      "method": "POST",
+      "path": "/api/getGroupFriends",
+      "effect": "read",
+      "request": {
+        "page": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "size": {
+          "types": [
+            "int"
+          ],
+          "required": true
+        },
+        "room_id": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "nickname": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "wx_id",
+        "wx_account",
+        "nickname",
+        "is_friend",
+        "remark",
+        "is_roomowner"
+      ],
+      "paginated": true,
+      "time_fields": {}
+    },
+    "messageStatistics": {
+      "operation": "metrics_query",
+      "method": "POST",
+      "path": "/api/messageStatistics",
+      "effect": "read",
+      "request": {
+        "account_wx": {
+          "types": [
+            "string",
+            "array"
+          ],
+          "required": true
+        },
+        "start_date": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "end_date": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        }
+      },
+      "fields": [
+        "chat_friend_num",
+        "chat_friend_reply_num"
+      ],
+      "paginated": false,
+      "time_fields": {
+        "start_date": "datetime",
+        "end_date": "datetime"
+      }
+    },
+    "simpleStatistics": {
+      "operation": "metrics_query",
+      "method": "POST",
+      "path": "/api/simpleStatistics",
+      "effect": "read",
+      "request": {
+        "start": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "end": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "account_wx": {
+          "types": [
+            "string",
+            "array"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "like_num",
+        "comment_num",
+        "new_friend_num",
+        "un_talk_num",
+        "talk_num"
+      ],
+      "paginated": false,
+      "time_fields": {
+        "start": "date",
+        "end": "date"
+      }
+    },
+    "getNewFriendCount": {
+      "operation": "metrics_query",
+      "method": "POST",
+      "path": "/api/getNewFriendCount",
+      "effect": "read",
+      "request": {
+        "userId": {
+          "types": [
+            "int",
+            "array"
+          ],
+          "required": false
+        },
+        "start": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "end": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        }
+      },
+      "fields": [],
+      "paginated": false,
+      "time_fields": {
+        "start": "date",
+        "end": "date"
+      }
+    },
+    "getSnsCommentLikeCount": {
+      "operation": "metrics_query",
+      "method": "POST",
+      "path": "/api/getSnsCommentLikeCount",
+      "effect": "read",
+      "request": {
+        "account_wx": {
+          "types": [
+            "string"
+          ],
+          "required": true
+        },
+        "friend_wx": {
+          "types": [
+            "array"
+          ],
+          "required": false
+        },
+        "start_time": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        },
+        "end_time": {
+          "types": [
+            "string"
+          ],
+          "required": false
+        }
+      },
+      "fields": [
+        "account_wx",
+        "friend_wx",
+        "dianzanNum",
+        "pinglunNum"
+      ],
+      "paginated": false,
+      "time_fields": {
+        "start_time": "datetime",
+        "end_time": "datetime"
+      }
+    }
+  }
+}

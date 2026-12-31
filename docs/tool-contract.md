@@ -2,7 +2,7 @@
 
 v1.3.0 新增 [SCRM 操作包](../.agents/skills/wechat-scrm-operator/SKILL.md)，通过客户宿主已有工具进行页面操作。包内绑定、调用/结果校验是离线工具，不是本页候选 API 的生产实现。首次配置见 [SCRM 使用说明](scrm-quickstart.md)；现有任务卡、A卷与逐对象回执规则保持不变。
 
-本版本包含业务技能、操作指南和本地核验脚本。SCRM、CRM、商品及消息工具使用客户实际开通的入口，仓库未提供 MCP 服务端或通用 SCRM API 客户端。
+v1.5.0 新增 [SCRM 只读接口](../.agents/skills/wechat-scrm-api/SKILL.md)。`supplied-scrm-api` 的传输方式为 `api`，复用网页适配的三份记录契约，独立维护[能力表](../.agents/skills/wechat-scrm-api/references/capabilities.json)。7 个操作覆盖 18 项只读接口。安装后须在客户环境核实绑定、权限和实际返回。当前现场状态为 `not_verified`。仓库不分发 SCRM 服务端实现或完整接口文档。
 
 ## 首次适配记录
 
@@ -12,7 +12,7 @@ v1.3.0 新增 [SCRM 操作包](../.agents/skills/wechat-scrm-operator/SKILL.md)�
 
 ## 将来工具接口的设计参考
 
-以下名称是设计占位，用于沟通能力；当前仓库未实现这些函数，也不能据此调用。
+下列名称用于映射业务需求。仅上方能力表中登记的只读操作可通过本版客户端调用。其他能力须逐项核实。
 
 | 候选能力 | 需核对的内容 |
 | --- | --- |

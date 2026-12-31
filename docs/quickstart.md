@@ -1,5 +1,7 @@
 # 安装、上岗与更新
 
+适用 v1.5.0，共 17 项技能。固定版本的网络下载步骤在发布后使用。候选验收使用已核验的本地完整包和独立测试目录。
+
 首次使用可把[一句话指令](../README.md#第一次用从这里开始)交给 Agent，由它按[自助安装步骤](agent-start.md)直接处理。以下步骤供手动部署、升级及故障核查。新项目优先安装在当前项目，用户级安装仅在明确指定时使用。
 
 ## 1. 准备
@@ -16,25 +18,36 @@
 
 ## 2. 取得固定版本
 
-可从 [v1.4.3 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.4.3)下载 `private-domain-ai-skills-v1.4.3.zip` 与 `SHA256SUMS.txt`。在下载目录用 `shasum -a 256 -c SHA256SUMS.txt` 核对，解压并进入包根目录，保留隐藏的 `.agents` 文件夹。首次安装可从下面第三行开始。已有旧版请看第 5 节。
+正式发布后，可从 [v1.5.0 发布页](https://github.com/WeChat-AI-Skills/private-domain-ai-skills/releases/tag/v1.5.0) 下载 `private-domain-ai-skills-v1.5.0.zip` 与 `SHA256SUMS.txt`。在空目录中核对这两个附件。固定 ZIP 顶层目录须为 `private-domain-ai-skills-v1.5.0/`。选择下载附件或克隆标签其中一种方式即可。
 
-用 Git 获取并首次安装时，在客户选定的目录执行以下命令。
+**使用发布附件**　在下载目录运行以下命令。摘要文件只包含一行，使用完整 ZIP 的 SHA-256。不要用源码自动归档替换发布附件。
 
 ```bash
-git clone --branch v1.4.3 https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
+set -eu
+python3 -I -B - <<'CHECK'
+from pathlib import Path
+import hashlib
+name = "private-domain-ai-skills-v1.5.0.zip"
+digest = hashlib.sha256(Path(name).read_bytes()).hexdigest()
+if Path("SHA256SUMS.txt").read_text(encoding="ascii").removesuffix("\n") != f"{digest}  {name}":
+    raise SystemExit("ZIP 校验未通过，停止安装")
+CHECK
+python3 -I -B -m zipfile -e private-domain-ai-skills-v1.5.0.zip .
+cd private-domain-ai-skills-v1.5.0
+```
+
+**使用固定标签**　在目标项目以外的空目录执行。
+
+```bash
+set -eu
+git clone --branch v1.5.0 --single-branch https://github.com/WeChat-AI-Skills/private-domain-ai-skills.git
 cd private-domain-ai-skills
-python3 scripts/check_all.py
-./install.sh --dry-run
-./install.sh
+test "$(git rev-parse HEAD)" = "$(git rev-parse 'refs/tags/v1.5.0^{commit}')"
 ```
 
-默认复制全部 16 项技能到用户主目录下的 `.agents/skills`。也可指定工作区或其他宿主的技能目录；本版本验证了 Codex 对工作区安装副本的原生识别：
+核对安装包版本为 `1.5.0`，保留隐藏目录 `.agents`。在完整包根目录运行 `python3 -B scripts/check_all.py`。检查通过后，新项目按第 3 节安装，已有旧版请看第 5 节。固定版本不可用时不改用其他分支。
 
-```bash
-./install.sh --target /path/to/customer-workspace/.agents/skills
-```
-
-上面的 `/path/to/customer-workspace` 是示例路径，替换为客户选定的实际目录。安装只写指定技能目录及安装回执，不登录业务系统。复制安装不会随源仓库更新自动变化。
+安装器只向指定目标复制技能和安装回执，不登录业务系统，不自动更新。手动调用 `install.sh` 或 `scripts/install_skills.py` 时要写明 `--target`，省略会使用用户级目录。
 
 已有同名技能、符号链接或被客户修改过的安装副本会阻止整批覆盖。先保留客户版本并比较，不能为了安装直接删除冲突。若此前使用旧项目的链接式安装，先备份并核对链接目标，再由客户决定迁移方式。
 
@@ -42,18 +55,19 @@ python3 scripts/check_all.py
 
 ## 3. 核对宿主识别
 
-下面仅适用于选择项目级安装的用户。用户级安装后，使用相同的核验命令并把目标改为用户级目录，不要重复执行安装。建议从固定发行包根目录为指定项目安装。下面的 PROJECT 是实际客户项目的绝对路径，不能在源码目录下。若已有用户级安装，优先核对原安装位置，不重复安装。可重复使用 `--also-check` 指定获准核对的其他技能目录。若用户仅给链接，先说明可选“只安装”或“安装并试写”，不要开始安装。
+下面的安装示例适用于首次项目级安装。用户级安装后，使用相同的核验命令并把目标改为用户级目录，不要重复执行安装。建议从固定发行包根目录为指定项目安装。下面的 PROJECT 是实际客户项目的绝对路径，不能在源码目录下。若已有用户级安装，优先核对原安装位置，不重复安装。示例假设已获准核对用户级技能目录，可重复使用 `--also-check` 指定其他获准目录。若用户仅给链接，先说明可选“只安装”或“安装并试写”，不要开始安装。
 
 ```bash
+set -eu
 : "${PROJECT:?请先设置已确认的客户项目路径}"
-python3 scripts/install_skills.py --target "$PROJECT/.agents/skills" --also-check "$HOME/.agents/skills" --dry-run
-python3 scripts/install_skills.py --target "$PROJECT/.agents/skills" --also-check "$HOME/.agents/skills"
-python3 scripts/verify_install.py --project "$PROJECT" --target "$PROJECT/.agents/skills"
+python3 -B scripts/install_skills.py --target "$PROJECT/.agents/skills" --also-check "$HOME/.agents/skills" --dry-run
+python3 -B scripts/install_skills.py --target "$PROJECT/.agents/skills" --also-check "$HOME/.agents/skills"
+python3 -B scripts/verify_install.py --project "$PROJECT" --target "$PROJECT/.agents/skills"
 ```
 
 核验工具比对安装回执、全部技能文件与当前包，调用本机 Codex 的 `skills/list` 强制重扫，检查已启用的真实路径。需在与客户相同的宿主环境运行。只在文件一致、路径唯一且当前版本正确时报告就绪。宿主不可用或旧会话有缓存时，说明缺口，重新打开客户项目再核验，不代替当前模型或业务授权检查。重开前经允许可[保存未完成的草稿](../.agents/skills/wechat-scrm-onboarding/references/handoff.md)。
 
-下一轮对话或重载宿主后，要求 Agent 列出已识别技能及实际路径，检查是否与 [manifest.json](../manifest.json) 的 16 项一致。能读取文件不等于宿主已加载。
+下一轮对话或重载宿主后，要求 Agent 列出已识别技能及实际路径，对照所用安装包根目录的 `manifest.json` 逐项核对。v1.5.0 的[安装清单](../manifest.json)含 17 项，应包括 [wechat-scrm-api](../.agents/skills/wechat-scrm-api/SKILL.md)。能读取文件不等于宿主已加载。
 
 从已安装的 `wechat-scrm-onboarding/SKILL.md` 打开同一技能下的 `references/scrm-onboarding-manual.md`。这是[说明书 V2.1](../.agents/skills/wechat-scrm-onboarding/references/scrm-onboarding-manual.md)的完整正文。只发说明书可从五项菜单开始，也可以跳过菜单直接写稿。安装核对到这里就可以结束。
 
@@ -71,22 +85,37 @@ python3 scripts/verify_install.py --project "$PROJECT" --target "$PROJECT/.agent
 
 ## 5. 后续更新与回退
 
-**v1.4.2 → v1.4.3**　先在原位置备份安装文件与回执，核对目标与重复技能，再按下方步骤预演和升级。保留客户偏好、企业技能和原单。旧版带图草稿在生成顾客预览前须补齐获批主体、用途和[逐图记录](../.agents/skills/wechat-scrm-onboarding/references/visual-review.md)，不代签。纯文字格式沿用。回退可从备份恢复，或在无本地改动时用可信 v1.4.2 包对同一目录预演再更新。回退会失去本版图文检查，带图内容须另行复查。
+### 从 v1.4.3 升级至 v1.5.0
 
-**v1.4.1 → v1.4.2**　保留原有客户环境卡、项目偏好和原单。备份原技能与回执，在新包对同一目标依次运行下方预演和升级，重新核对实际加载路径。回退用备份在单独目录还原后切换，或用可信 v1.4.1 包对未改动目标预演后更新。旧版无法利用新进度卡和新保护，待办保留并人工复核。新版核名单需独立的导出依据，核全单需原始提交。详见[本版验证](verification-v1.4.2.md)。
+新增 `wechat-scrm-api`。原有 16 项技能的名称和路径保持不变。安装不会赋予任何查询权限。接口文档、凭据、索引和业务数据均保留在客户的私有环境，避免放进安装目录或源码仓库。
 
-**v1.4.0 → v1.4.1**　保留 16 项技能的名称、目录和说明书正文。备份原目录和安装回执，在新版包中对同一目标执行下方两步。更新后从已安装的 `private-domain-ops` 目录运行 `python3 scripts/catalog.py --role super-agent`，核对 `project_default.model_id` 为 `gpt-6.3-astra`。需要回退时，在独立目录恢复原备份并核对后再切换。[本版验证](verification-v1.4.1.md)。
-
-**v1.3.1 → v1.4.0**　原 16 项技能保持同名同路径。备份技能目录及安装回执，在新版完整包中执行下方两步。遇到 `added`、`modified`、`deleted` 时，按列出的文件路径比较客户副本与上次安装内容。先保留本地改动，整批停止，不能删除回执或强制覆盖。更新成功后按第 3 节从安装副本打开说明书。回退可在独立目录恢复旧备份，核对后切换，保留工作区资料。见[v1.4.0 验证](verification-v1.4.0.md)。
-
-阅读新版本 CHANGELOG，在另一目录检出该版本并先验证，再对同一安装目标执行：
+先备份原安装目录和隐藏回执 `.wechat-ai-skills-receipt.json`，保留客户修改。旧版的自助入口不会自动升级。仅在用户已要求升级时，按第 2 节核验完整新包，在该包根目录执行以下步骤。将 `PROJECT` 设为原项目绝对路径，`TARGET` 设为已核实的原安装目录。示例假设项目级安装且已获准核对用户级目录。若原来安装在用户级目录，请保持原目标，另行核对获准的项目级目录。
 
 ```bash
-./install.sh --dry-run --update
-./install.sh --update
+set -eu
+: "${PROJECT:?请核对原项目路径}" "${TARGET:?请核对原安装目标}"
+python3 -B scripts/install_skills.py --target "$TARGET" --also-check "$HOME/.agents/skills" --dry-run --update
+python3 -B scripts/install_skills.py --target "$TARGET" --also-check "$HOME/.agents/skills" --update
+python3 -B scripts/verify_install.py --project "$PROJECT" --target "$TARGET"
 ```
 
-自定义目标时两条命令都加上同一个 `--target`。更新只接受有本包安装回执且未被本地修改的技能；其他同名技能不会被覆盖。旧版本检出后也可用同样方式回退，但先检查版本迁移说明。
+预演发现本地文件新增、修改、删除、重名、软链接或回执缺失时先核对差异，不能删除回执或强制覆盖。升级后按第 3 节核对版本、17 个实际路径与说明书。回退时在独立目录恢复原备份或安装旧包，核对后再切换。16 项旧包会拦截原地覆盖 17 项安装。
+
+### 开发版兼容性
+
+若先前试装了含 `wechat-scrm-api-guide` 的开发包，新版清单已改用 `wechat-scrm-api`。安装器会保护原有目录并阻止直接替换。保留原项目及回执，用独立测试项目安装新包，再按第 3 节核对。不要改名、手动删除旧技能或同时启用两份安装。
+
+### 已发布版本
+
+**v1.4.2 → v1.4.3**　先在原位置备份安装文件与回执，核对目标与重复技能，再按本节开头的步骤预演和升级。保留客户偏好、企业技能和原单。旧版带图草稿在生成顾客预览前须补齐获批主体、用途和[逐图记录](../.agents/skills/wechat-scrm-onboarding/references/visual-review.md)，不代签。纯文字格式沿用。回退可从备份恢复，或在无本地改动时用可信 v1.4.2 包对同一目录预演再更新。回退会失去本版图文检查，带图内容须另行复查。
+
+**v1.4.1 → v1.4.2**　保留原有客户环境卡、项目偏好和原单。备份原技能与回执，在新包对同一目标按本节开头的步骤预演和升级，重新核对实际加载路径。回退用备份在单独目录还原后切换，或用可信 v1.4.1 包对未改动目标预演后更新。旧版无法利用新进度卡和新保护，待办保留并人工复核。新版核名单需独立的导出依据，核全单需原始提交。详见[本版验证](verification-v1.4.2.md)。
+
+**v1.4.0 → v1.4.1**　保留 16 项技能的名称、目录和说明书正文。备份原目录和安装回执，在新版包中对同一目标预演和升级。更新后从已安装的 `private-domain-ops` 目录运行 `python3 scripts/catalog.py --role super-agent`，核对 `project_default.model_id` 为 `gpt-6.3-astra`。需要回退时，在独立目录恢复原备份并核对后再切换。[本版验证](verification-v1.4.1.md)。
+
+**v1.3.1 → v1.4.0**　原 16 项技能保持同名同路径。备份技能目录及安装回执，在新版完整包中预演和升级。遇到 `added`、`modified`、`deleted` 时，按列出的文件路径比较客户副本与上次安装内容。先保留本地改动，整批停止，不能删除回执或强制覆盖。更新成功后按第 3 节从安装副本打开说明书。回退可在独立目录恢复旧备份，核对后切换，保留工作区资料。见[v1.4.0 验证](verification-v1.4.0.md)。
+
+上述历史版本的升级也应先核对对应版本的 CHANGELOG 和完整包，再按本节开头的更新步骤使用同一个原安装目标。回退前核对相应版本的迁移条件。
 
 v1.0.0 → v1.1.0 会新增 task-reconcile。反向回退时旧版清单缺少这项技能，安装器会阻止覆盖；请先在另一个目录安装并验证 v1.0.0，再切换宿主的技能目录，保留原副本供恢复，避免同时加载两个版本。
 

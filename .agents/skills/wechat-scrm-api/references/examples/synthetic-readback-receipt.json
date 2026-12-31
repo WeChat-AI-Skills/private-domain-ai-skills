@@ -1,0 +1,33 @@
+{
+  "contract_version": "1.0",
+  "mode": "connected_readonly",
+  "task_id": "synthetic-task",
+  "tenant_id": "tenant-demo",
+  "account_id": "account-demo",
+  "operation": "message_send",
+  "content_version": "example-v1",
+  "expected_targets": ["example-a", "example-b", "example-c", "example-d", "example-e"],
+  "items": [
+    {
+      "target_id": "example-a",
+      "status": "succeeded",
+      "stage": "sent",
+      "event_id": "example-event-a",
+      "evidence_ref": "api:getMessage:example-event-a",
+      "verified_at": "2027-01-06T10:00:00+08:00"
+    },
+    {
+      "target_id": "example-b",
+      "status": "failed",
+      "stage": "failed",
+      "event_id": "example-event-b",
+      "evidence_ref": "api:getMessage:example-event-b",
+      "verified_at": "2027-01-06T10:00:00+08:00"
+    },
+    {"target_id": "example-c", "status": "pending", "stage": "processing"},
+    {"target_id": "example-d", "status": "unknown", "stage": "unknown", "reason": "withdrawn"},
+    {"target_id": "example-e", "status": "unknown", "stage": "unknown", "reason": "no_match"}
+  ],
+  "warnings": ["withdrawn:item-4"],
+  "truncated": false
+}

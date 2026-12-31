@@ -1,0 +1,202 @@
+{
+  "schema_version": "scrm-api-profile/1.0",
+  "adapter_id": "supplied-scrm-api",
+  "transport": "api",
+  "live_status": "not_verified",
+  "operations": {
+    "accounts_list": {
+      "endpoints": {
+        "getAccounts": {
+          "required": [
+            "page"
+          ],
+          "time_fields": {}
+        },
+        "getDevices": {
+          "required": [
+            "page"
+          ],
+          "time_fields": {}
+        }
+      },
+      "readback": "按绑定工作号定位设备。启用与在线分别核对。",
+      "live_status": "not_verified"
+    },
+    "customers_search": {
+      "endpoints": {
+        "getFriends": {
+          "required": [
+            "page",
+            "size"
+          ],
+          "time_fields": {
+            "time": "epoch",
+            "update_time": "epoch"
+          }
+        },
+        "searchFriendByName": {
+          "required": [
+            "nickname"
+          ],
+          "time_fields": {}
+        },
+        "checkFriend": {
+          "required": [
+            "account_wx",
+            "friend_wx"
+          ],
+          "time_fields": {}
+        }
+      },
+      "readback": "同名结果只用于查找，按稳定标识核实关系。",
+      "live_status": "not_verified"
+    },
+    "tags_list": {
+      "endpoints": {
+        "getLabels": {
+          "required": [
+            "account_wx"
+          ],
+          "time_fields": {}
+        },
+        "getProductTag": {
+          "required": [],
+          "time_fields": {}
+        }
+      },
+      "readback": "账号标签按工作号读取，企业标签需要单独的范围授权。",
+      "live_status": "not_verified"
+    },
+    "messages_history": {
+      "endpoints": {
+        "getMessage": {
+          "required": [
+            "page",
+            "account_wx"
+          ],
+          "time_fields": {
+            "start_time": "datetime",
+            "end_time": "datetime"
+          }
+        },
+        "getMsgByDate": {
+          "required": [
+            "page",
+            "account_wx"
+          ],
+          "time_fields": {
+            "date": "date"
+          }
+        },
+        "getConversations": {
+          "required": [
+            "page",
+            "size",
+            "account_wx"
+          ],
+          "time_fields": {}
+        }
+      },
+      "readback": "出站状态仅用于核对发送。整日查询需要范围授权。",
+      "live_status": "not_verified"
+    },
+    "moments_history": {
+      "endpoints": {
+        "friendSns": {
+          "required": [
+            "page",
+            "size",
+            "account_wx"
+          ],
+          "time_fields": {}
+        },
+        "snsLog": {
+          "required": [
+            "page",
+            "account_wx",
+            "start_time",
+            "end_time"
+          ],
+          "time_fields": {
+            "start_time": "datetime",
+            "end_time": "datetime"
+          }
+        }
+      },
+      "readback": "仅本人动态用于发布回读。互动记录不覆盖零互动动态。",
+      "live_status": "not_verified"
+    },
+    "groups_members": {
+      "endpoints": {
+        "getGroups": {
+          "required": [
+            "page",
+            "size"
+          ],
+          "time_fields": {}
+        },
+        "getGroupFriends": {
+          "required": [
+            "page",
+            "size",
+            "room_id"
+          ],
+          "time_fields": {}
+        }
+      },
+      "readback": "先查工作号所在群，再用群微信标识查询成员。",
+      "live_status": "not_verified"
+    },
+    "metrics_query": {
+      "endpoints": {
+        "messageStatistics": {
+          "required": [
+            "account_wx",
+            "start_date",
+            "end_date"
+          ],
+          "time_fields": {
+            "start_date": "datetime",
+            "end_date": "datetime"
+          }
+        },
+        "simpleStatistics": {
+          "required": [
+            "start",
+            "end"
+          ],
+          "time_fields": {
+            "start": "date",
+            "end": "date"
+          }
+        },
+        "getNewFriendCount": {
+          "required": [
+            "start",
+            "end"
+          ],
+          "time_fields": {
+            "start": "date",
+            "end": "date"
+          }
+        },
+        "getSnsCommentLikeCount": {
+          "required": [
+            "account_wx"
+          ],
+          "time_fields": {
+            "start_time": "datetime",
+            "end_time": "datetime"
+          }
+        }
+      },
+      "readback": "注明时区和统计口径，未定义的返回字段不推测。",
+      "live_status": "not_verified"
+    }
+  },
+  "excluded": [
+    "业务写入",
+    "可能触发后台动作的读取",
+    "其他非白名单能力"
+  ]
+}

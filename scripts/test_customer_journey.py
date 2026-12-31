@@ -108,7 +108,7 @@ class CustomerJourney(unittest.TestCase):
             rows = [dict(name=n, path=str(target/n/"SKILL.md"), enabled=True) for n in inst["skills"]]
             def report():
                 return verify_install.verify(target, project, lambda _: rows)
-            self.assertEqual(report()["verified_count"], 16)
+            self.assertEqual(report()["verified_count"], len(inst["skills"]))
             orig = rows[0]
             other = project/"second"
             stale = other/orig["name"]/"SKILL.md"
@@ -117,7 +117,7 @@ class CustomerJourney(unittest.TestCase):
             rows.append(dict(orig, path=str(stale)))
             self.assertEqual(report()["status"], "blocked")
             rows.pop(0)
-            self.assertEqual(report()["verified_count"], 15)
+            self.assertEqual(report()["verified_count"], len(inst["skills"]) - 1)
             check = subprocess.run([sys.executable, str(ROOT/"scripts/install_skills.py"),
                                     "--target", str(target), "--also-check", str(other), "--update"],
                                    capture_output=True, text=True)

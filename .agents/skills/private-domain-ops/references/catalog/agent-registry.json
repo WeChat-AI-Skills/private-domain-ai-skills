@@ -28,7 +28,8 @@
         "wechat-scrm-group-invite",
         "audit-youzan-cart-nonbuyers",
         "wechat-scrm-friend-cleanup",
-        "wechat-scrm-operator"
+        "wechat-scrm-operator",
+        "wechat-scrm-api"
       ]
     },
     {
