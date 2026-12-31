@@ -1,6 +1,6 @@
 {
   "schema_version": "skill-tree/1.0",
-  "package_version": "1.4.3",
+  "package_version": "1.5.0-dev",
   "classification_note": "产品七域为本文件的 domain_id；manifest.json registry 1.0 的 domain 为旧登记分类，仅用于兼容。",
   "domains": [
     {
@@ -92,14 +92,15 @@
       "owner_agent": "super-agent",
       "skill_refs": [
         "wechat-scrm-onboarding",
-        "private-domain-ops"
+        "private-domain-ops",
+        "wechat-scrm-api-guide"
       ],
       "method_coverage": "covered",
       "required_capabilities": [
         "context.read"
       ],
       "live_status": "not_verified",
-      "gap": "资料访问与时效按客户环境核对",
+      "gap": "资料访问与时效按客户环境核对。接口文档仅供离线查阅和参数预检",
       "acceptance": "来源、版本、时间和范围可追溯"
     },
     {
@@ -606,6 +607,12 @@
     },
     {
       "id": "wechat-scrm-operator",
+      "primary_domain": "onboarding",
+      "owner_agent": "operations-agent",
+      "visibility": "core"
+    },
+    {
+      "id": "wechat-scrm-api-guide",
       "primary_domain": "onboarding",
       "owner_agent": "operations-agent",
       "visibility": "core"
