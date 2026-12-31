@@ -22,9 +22,11 @@ sys.path.insert(0, str(BASE / "scripts"))
 sys.path.insert(0, str(BASE.parent / "wechat-scrm-operator/scripts"))
 import api_guide
 import readback
+from page_checks import PageChecks
+from result_checks import UnexpectedResult, project
 import scrm
 
-PIN = "sha256:f8f73c9e925351d89b9fb49df3f5426d515c6745556c13e82d7a8502510cd88a"
+PIN = "sha256:3a738463fdf8c9e0e23e7cd1258df637263f58e11f693a9724d17d6460432050"
 TOKEN = "WECHAT_SCRM_API_TOKEN"
 MAX_BYTES = 8 * 1024 * 1024
 TIMEOUT = 15
@@ -40,6 +42,10 @@ class RemoteError(Exception):
     def __init__(self, code, msg):
         self.code = code
         self.msg = msg
+
+
+class IncompleteGroupScope(Invalid):
+    """The target room could not be independently verified."""
 
 
 class NetworkError(Exception):
@@ -91,7 +97,8 @@ def sanitize(value, secret):
     if isinstance(value, list):
         return [sanitize(v, secret) for v in value]
     if isinstance(value, dict):
-        return {sanitize(k, secret): sanitize(v, secret) for k, v in value.items()
+        return {sanitize(k, secret): sanitize(str(v) if k.casefold() == "phone" and type(v) is int else v, secret)
+                for k, v in value.items()
                 if k.casefold() not in SENSITIVE}
     return value
 
@@ -219,6 +226,7 @@ class Session:
         require(args.command == "read" or args.page == 1, "工作号核对和回读从第一页开始。")
         self.mapping = {}
         self.room_cache = set()
+        self.room_counts = {}
         self.rows_seen = 0
 
     def scope(self, operation):
@@ -315,10 +323,14 @@ class Session:
         spec = self.routes[name]
         payload = self.prepare(name, params)
         if name == "getGroupFriends" and payload["room_id"] not in self.room_cache:
-            groups, _ = self.fetch("getGroups", {}, first_page=1)
-            self.room_cache.update(g["room_id"] for g in groups if valid_string(g.get("room_id")))
-            if payload["room_id"] not in self.room_cache:
-                raise NetworkError
+            groups, incomplete = self.fetch("getGroups", {}, first_page=1)
+            match = [g for g in groups if g.get("room_id") == payload["room_id"]]
+            if incomplete or len(match) != 1 or not valid_string(match[0].get("group_id")):
+                self.out["truncated"] = True
+                raise IncompleteGroupScope("群归属或群标识未唯一核实，请核对分页、群映射和工作号。")
+            self.room_cache.add(payload["room_id"])
+            self.room_counts[payload["room_id"]] = match[0].get("friend_num")
+        checks = PageChecks(name, self.mapping.get("wx_id"))
         records = []
         total, last, expected_count, seen = None, None, None, 0
         first_page = first_page or self.args.page
@@ -341,6 +353,10 @@ class Session:
                     partial = True
                 expected_count = count
             else:
+                if name == "getNewFriendCount" and isinstance(data, (dict, list)):
+                    self.out["response_shape"] = {
+                        "kind": "object" if isinstance(data, dict) else "array", "size": len(data)
+                    }
                 batch = [data] if isinstance(data, dict) else data
             if not isinstance(batch, list) or not all(isinstance(row, dict) for row in batch):
                 raise NetworkError
@@ -351,14 +367,34 @@ class Session:
             seen += len(batch)
             for row in batch:
                 if self.include(name, row, payload):
-                    records.append(row)
-                elif name not in ("getAccounts", "getDevices", "searchFriendByName"):
+                    if checks.accept(row):
+                        records.append(row)
+                        continue
                     partial = True
-                    if "部分记录与请求范围不符，已过滤。" not in self.out["warnings"]:
-                        self.out["warnings"].append("部分记录与请求范围不符，已过滤。")
+                    warning = "标识重复、映射冲突或工作号不一致，相关记录已过滤。"
+                else:
+                    self.out["scope_filtered"] = self.out.get("scope_filtered", 0) + 1
+                    # Account/device/name queries may include unrelated accounts. A group
+                    # explicitly attributed to other accounts is also outside this binding.
+                    other_group = (name == "getGroups" and isinstance(row.get("accounts"), list)
+                                   and bool(row["accounts"]) and all(valid_string(x) for x in row["accounts"])
+                                   and not set(row["accounts"]).intersection(
+                                       (self.mapping.get("wx_account"), self.mapping.get("wx_id"))))
+                    if not other_group and name not in ("getAccounts", "getDevices", "searchFriendByName"):
+                        partial = True
+                    warning = "部分记录与请求范围不符，已过滤。"
+                if warning not in self.out["warnings"]:
+                    self.out["warnings"].append(warning)
             if last is None or last >= total:
                 break
         partial |= last is not None and (last < total or seen != expected_count)
+        if name == "getGroups" and checks.ambiguous_rooms:
+            records = [g for g in records if g.get("room_id") not in checks.ambiguous_rooms]
+        if name == "getGroupFriends" and "nickname" not in payload:
+            expected = self.room_counts.get(payload["room_id"])
+            if type(expected) is int and expected_count != expected:
+                self.out["warnings"].append("成员总数与群资料不一致，仅作局部观察。")
+                partial = True
         self.out["truncated"] |= partial
         self.out["page_total"] = total
         return records, partial
@@ -410,14 +446,19 @@ class Session:
         if name == "getMsgByDate":
             require("date" in data["params"], "整日读取请指定日期。")
         records, _ = self.fetch(name, data["params"])
-        if not fields:
-            self.out["warnings"].append("该统计的返回字段待核实，仅报告记录数量。")
-        result = [{k: r[k] for k in fields if k in r} for r in records]
+        result = project(name, records, fields, self.out)
         self.out["count"] = len(result)
         self.out["data_path"] = store(self.dest, self.args.operation, result, self.token)
-        omitted = {"content", "last_content", "comments", "likes", "medias", "remark", "children"}
-        self.out["sample"] = [{k: v for k, v in row.items() if k not in omitted and not isinstance(v, (list, dict))}
-                              for row in result[:5]]
+        self.out["sample"] = []
+        if self.args.fields:
+            # Never echo names, identifiers, message text or unexpected free text in the terminal.
+            for row in result[:5]:
+                preview = {k: v for k, v in row.items()
+                           if (k in {"online", "status", "is_friend", "friend_count", "unread_num"}
+                               and type(v) in (bool, int))
+                           or (k == "phone" and MOBILE.fullmatch(str(v)))}
+                if preview:
+                    self.out["sample"].append(sanitize(preview, self.token))
 
     def normalized(self, slot, params):
         account = self.account
@@ -436,7 +477,10 @@ class Session:
                 r.update(account_id=account, own=r.get("wx_id") == self.mapping["wx_id"],
                          event_id=r.get("snsId"), occurred_at=r.get("create_time"))
         elif slot == "members":
-            rows, partial = self.fetch("getGroupFriends", {"room_id": params["room_id"]})
+            try:
+                rows, partial = self.fetch("getGroupFriends", {"room_id": params["room_id"]})
+            except IncompleteGroupScope:
+                return [], True
             for r in rows:
                 r.setdefault("room_id", params["room_id"])
                 r.update(account_id=account, target_id=r.get("wx_id"))
@@ -510,12 +554,12 @@ def main(argv=None):
                 session.read(data)
             else:
                 session.receipt(data)
-    except Invalid as exc:
+    except (Invalid, UnexpectedResult) as exc:
         rc = 2 if not out["network_performed"] else 4
         out["error"] = str(exc)
     except RemoteError as exc:
         rc = 3
-        out.update(code=exc.code, msg=exc.msg)
+        out.update(code=exc.code, msg="平台返回业务错误，请按业务码和请求时间排查。")
     except NetworkError:
         rc = 4
         out["error"] = "连接、响应结构或工作号范围核对失败，请查阅客户环境记录。"
