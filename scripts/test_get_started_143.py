@@ -14,10 +14,10 @@ import zipfile
 import get_started as boot
 
 
-def fixture(extra=(), version=boot.VERSION):
+def fixture(extra=(), version=boot.VERSION, count=16):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as package:
-        data = {"name": "wechat-ai-skills", "version": version, "skills": [{}] * 16}
+        data = {"name": "wechat-ai-skills", "version": version, "skills": [{}] * count}
         package.writestr(boot.NAME + "/manifest.json", json.dumps(data))
         package.writestr(boot.NAME + "/scripts/start.py", "# dummy")
         for path in extra:
@@ -36,7 +36,13 @@ class PublicEntry(unittest.TestCase):
     def test_guide_pins_script_and_package(self):
         src = Path(boot.__file__).resolve()
         root = src.parents[1]
-        self.assertEqual(json.loads((root/"manifest.json").read_text(encoding="utf-8"))["version"], boot.VERSION)
+        # The public bootstrap stays on the published bundle until a new release exists.
+        meta = json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+        if meta["version"].endswith("-dev"):
+            self.assertEqual(boot.VERSION, "1.4.3")
+            self.assertEqual((meta["version"], len(meta["skills"])), ("1.5.0-dev", 17))
+        else:
+            self.assertEqual(meta["version"], boot.VERSION)
         text = (root/"docs/agent-start.md").read_text(encoding="utf-8")
         self.assertIn(hashlib.sha256(src.read_bytes()).hexdigest(), text)
         self.assertIn("/v" + boot.VERSION + "/scripts/get_started.py", text)
@@ -56,7 +62,8 @@ class PublicEntry(unittest.TestCase):
         self.assertEqual(list(self.path.iterdir()), [])
 
     def test_wrong_release_or_ambiguous_path(self):
-        for pair in [fixture(version="0.1"), fixture(["other/file"]), fixture([boot.NAME + "/A", boot.NAME + "/a"]),
+        for pair in [fixture(version="0.1"), fixture(count=17), fixture(["other/file"]),
+                     fixture([boot.NAME + "/A", boot.NAME + "/a"]),
                      fixture([boot.NAME + "/../outside"]), fixture([boot.NAME + "/a\\b"])]:
             with tempfile.TemporaryDirectory() as home, self.assertRaises(ValueError):
                 boot.unpack(Path(home), pair[1], pair[0])

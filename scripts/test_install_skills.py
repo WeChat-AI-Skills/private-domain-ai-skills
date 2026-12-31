@@ -83,6 +83,32 @@ class InstallTests(unittest.TestCase):
         self.run_install(update=True)
         self.assertEqual(json.loads((self.target / installer.RECEIPT).read_text())["version"], "1.0.0")
 
+    def test_update_adds_api_guide_and_blocks_in_place_downgrade(self):
+        # Reproduce the previous set with synthetic entries. No prior release download.
+        guide = "wechat-scrm-api-guide"
+        names = set(installer.package(installer.ROOT)[1]) - {guide}
+        self.assertEqual(len(names), 16)
+        prior = self.base / "previous"
+        entries = []
+        for name in sorted(names):
+            path = ".agents/skills/" + name
+            (prior / path).mkdir(parents=True)
+            (prior / path / "SKILL.md").write_text("synthetic entry")
+            entries.append({"name": name, "path": path})
+        (prior / "manifest.json").write_text(json.dumps({"version": "synthetic", "skills": entries}))
+        installer.install(prior, self.target)
+        before = installer.hashes(self.target)
+        plan = installer.install(installer.ROOT, self.target, update=True, dry_run=True)
+        self.assertEqual(set(plan["skills"]) - set(plan["previous"]), {guide})
+        self.assertEqual(installer.hashes(self.target), before)
+        installer.install(installer.ROOT, self.target, update=True)
+        self.assertEqual(set(installer.hashes(self.target / guide)),
+                         {"SKILL.md", "references/format.md", "agents/openai.yaml", "scripts/api_guide.py"})
+        after = installer.hashes(self.target)
+        with self.assertRaisesRegex(ValueError, "omits installed skills"):
+            installer.install(prior, self.target, update=True)
+        self.assertEqual(installer.hashes(self.target), after)
+
     def test_failure_restores_previous_contents_and_receipt(self):
         self.run_install()
         original = (self.target / installer.RECEIPT).read_bytes()

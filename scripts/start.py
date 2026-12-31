@@ -87,7 +87,8 @@ def start(project: Path, intent: str = "install") -> dict:
         result.update(project=str(project), target=str(target))
         plan = install_skills.install(ROOT, target, dry_run=True)
         result.update(version=plan["version"], unchanged=plan["unchanged"])
-        if len(plan["skills"]) != 16 or not (ROOT / SKILLS / MANUAL).read_text(encoding="utf-8").strip():
+        if (len(plan["skills"]) != 17 or "wechat-scrm-api-guide" not in plan["skills"]
+                or not (ROOT / SKILLS / MANUAL).read_text(encoding="utf-8").strip()):
             raise ValueError("Missing skills or empty manual")
         if plan["unchanged"]:
             result["installed"] = True
@@ -131,7 +132,8 @@ def start(project: Path, intent: str = "install") -> dict:
             return fallback("host_unverified", "技能文件已核对，宿主未启用全部技能。请重载同一项目再复核。",
                             next_action="reload_host")
         if intent == "install":
-            return dict(result, next_action="stop", message="16 项技能与上岗说明书已核对。只安装，到此停止。")
+            return dict(result, next_action="stop",
+                        message=f"{check['verified_count']} 项技能与上岗说明书已核对。只安装，到此停止。")
         return dict(result, next_action="onboard", message="读取上岗入口和说明书。已有目标直接做草稿，"
                     "未指定任务时只给第 00 节五项菜单。不登录后台、不发布。")
     except START_ERRORS as exc:

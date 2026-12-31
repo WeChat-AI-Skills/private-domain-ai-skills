@@ -37,7 +37,8 @@ class StartTests(unittest.TestCase):
         self.assertFalse(first["unchanged"])
         self.assertEqual(first["next_action"], "onboard")
         self.assertEqual(first["version"], self.version)
-        self.assertEqual(first["verified_count"], 16)
+        self.assertEqual(first["verified_count"], 17)
+        self.assertIn("wechat-scrm-api-guide", first["enabled_paths"])
         self.assertEqual(first["enabled_paths"], {r["name"]: r["path"] for r in self.rows})
         self.assertEqual(Path(first["manual"]).read_bytes(), (start.ROOT / start.SKILLS / start.MANUAL).read_bytes())
         self.assertEqual({f.name for f in self.project.iterdir()}, {".agents"})
@@ -47,6 +48,7 @@ class StartTests(unittest.TestCase):
         self.assertEqual(repeat["status"], "verified")
         self.assertTrue(repeat["unchanged"])
         self.assertEqual(repeat["next_action"], "stop")
+        self.assertIn(f"{len(self.skills)} 项技能", repeat["message"])
         self.assertEqual(repeat["model"], "not_checked")
         self.assertEqual(repeat["live_access"], "not_checked")
 
@@ -98,7 +100,7 @@ class StartTests(unittest.TestCase):
         self.host.side_effect = [[], self.rows + [other]]
         result = start.start(self.project)
         self.assertEqual(result["status"], "blocked")
-        self.assertEqual(result["verified_count"], 15)
+        self.assertEqual(result["verified_count"], len(self.skills) - 1)
         self.assertIn(other["name"], result["missing_or_conflicting"])
         self.assertNotIn("approval_command", result)
 
