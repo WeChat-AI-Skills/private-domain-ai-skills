@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,10 @@ EPOCH = int(datetime.fromisoformat(WHEN).timestamp())
 
 def page(records, current=1, total=1):
     return {"count": len(records) * total, "current_page": current, "page_total": total, "list": records}
+
+
+class BusinessReply(Exception):
+    """Synthetic per-request failure in an otherwise successful batch."""
 
 
 class Loopback(BaseHTTPRequestHandler):
@@ -64,9 +69,16 @@ class Loopback(BaseHTTPRequestHandler):
         if server.error:
             body = server.error
         else:
-            payload = server.reply(self.path, params)
-            body = {"code": 0, "msg": "ok", "data": payload}
-        raw = json.dumps(body).encode()
+            try:
+                payload = server.reply(self.path, params)
+            except BusinessReply as exc:
+                body = {"code": exc.args[0], "msg": exc.args[1]}
+            except ConnectionAbortedError:
+                self.close_connection = True
+                return
+            else:
+                body = {"code": 0, "msg": "ok", "data": payload}
+        raw = b"<html>synthetic-login</html>" if server.behavior == "html" else json.dumps(body).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
@@ -94,6 +106,8 @@ class ClientTests(unittest.TestCase):
         self.server.behavior = self.server.error = None
         self.server.header = "token"
         self.server.timed_out = 0
+        self.setup_code = ""
+        self.post_check = ""
         self.server.secret = secrets.token_urlsafe(24)
         self.env = {**os.environ, TOKEN_ENV: self.server.secret}
         self.env.pop(TOKEN_ENV + "_HEADER", None)
@@ -111,6 +125,10 @@ class ClientTests(unittest.TestCase):
         if self.server.behavior == "timeout":
             entry = ["-c", "import sys; sys.path.insert(0, sys.argv.pop(1)); import scrm_api; "
                      "scrm_api.TIMEOUT=0.1; raise SystemExit(scrm_api.main())", str(CLIENT.parent)]
+        if self.setup_code:
+            entry = ["-c", "import sys; sys.path.insert(0, sys.argv.pop(1)); import scrm_api; "
+                     + self.setup_code + "; rc = scrm_api.main(); " + self.post_check
+                     + "raise SystemExit(rc)", str(CLIENT.parent)]
         proc = subprocess.run([sys.executable, "-B", *entry, command, "--binding", str(binding),
                                *map(str, args)], cwd=self.folder, env=self.env, text=True,
                               capture_output=True, timeout=12)
@@ -414,6 +432,325 @@ class ClientTests(unittest.TestCase):
         self.assertTrue(result["warnings"])
         self.assertEqual(result["count"], 1)
         self.assertEqual(self.saved(result), [first])
+
+    def test_diagnostic_http_and_transport(self):
+        for behavior, kind, status, replies, requests in [
+                (403, "http_status", 403, 1, 1), (401, "http_status", 401, 1, 1),
+                (404, "http_status", 404, 1, 1), ("redirect", "http_status", 307, 1, 1),
+                (503, "http_status", 503, 3, 3), ("timeout", "unreachable", None, 0, 3),
+                ("disconnect", "unreachable", None, 0, 3), ("html", "invalid_response", None, 1, 1)]:
+            with self.subTest(behavior=behavior):
+                self.calls.clear()
+                self.server.behavior = behavior
+                out = self.cli("probe", expected=4)
+                self.assertEqual((out["failure_kind"], out["responses_received"], len(self.calls)),
+                                 (kind, replies, requests))
+                if status:
+                    self.assertEqual(out["http_status"], status)
+                else:
+                    self.assertNotIn("http_status", out)
+                self.assertNotIn("synthetic-login", str(out))
+                self.assertNotIn("Location", str(out))
+                self.assertNotIn("error_path", out)
+
+    def test_diagnostic_permission_and_tls(self):
+        for reason, expected, count in (("PermissionError('private reason')", "local_blocked", 1),
+                                        ("OSError(errno.EACCES, 'private reason')", "local_blocked", 1),
+                                        ("OSError(errno.EPERM, 'private reason')", "local_blocked", 1),
+                                        ("ssl.SSLError('private reason')", "tls_failed", 3),
+                                        ("ConnectionRefusedError('private reason')", "unreachable", 3)):
+            with self.subTest(expected=expected, reason=reason):
+                self.setup_code = ("import errno, ssl, http.client; from unittest.mock import Mock; "
+                                   f"connect = Mock(side_effect={reason}); http.client.HTTPConnection.connect = connect")
+                self.post_check = f"assert connect.call_count == {count}; "
+                out = self.cli("probe", expected=4)
+                self.assertEqual(out["failure_kind"], expected)
+                self.assertTrue(out["network_performed"])
+                self.assertEqual(out["responses_received"], 0)
+                self.assertNotIn("http_status", out)
+                self.assertNotIn("private reason", str(out))
+                self.assertFalse(self.calls)
+
+    def test_dns_failure_and_sandbox_connect_timeout_are_distinct(self):
+        for flag, reason, expected, count in (
+                ("1", "socket.gaierror", "local_blocked", 1),
+                ("1", "TimeoutError", "local_blocked", 1),
+                ("0", "socket.gaierror", "dns_failed", 1),
+                ("", "TimeoutError", "unreachable", 3)):
+            with self.subTest(reason=reason, flag=flag):
+                self.env["CODEX_SANDBOX_NETWORK_DISABLED"] = flag
+                self.setup_code = ("import socket, http.client; from unittest.mock import Mock; "
+                                   f"connect = Mock(side_effect={reason}('internal-detail')); "
+                                   "http.client.HTTPConnection.connect = connect")
+                self.post_check = f"assert connect.call_count == {count}; "
+                out = self.cli("probe", expected=4)
+                self.assertEqual(out["failure_kind"], expected)
+                self.assertEqual(out["responses_received"], 0)
+                self.assertNotIn("internal-detail", str(out))
+                if expected == "dns_failed":
+                    self.assertIn("联网许可", out["error"])
+                    self.assertIn("DNS", out["error"])
+
+    def test_reply_timeout_does_not_claim_no_request_was_sent(self):
+        self.env["CODEX_SANDBOX_NETWORK_DISABLED"] = "1"
+        self.setup_code = ("import http.client; from unittest.mock import Mock; "
+                           "http.client.HTTPConnection = Mock(); "
+                           "reply = http.client.HTTPConnection.return_value.getresponse; "
+                           "reply.side_effect = TimeoutError('internal-detail')")
+        self.post_check = "assert reply.call_count == 3; "
+        self.assertEqual(self.cli("probe", expected=4)["failure_kind"], "unreachable")
+
+    @unittest.skipUnless(shutil.which("git"), "requires a local Git executable")
+    def test_private_default_ignored_in_git_including_error(self):
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.folder, text=True)
+        git("init", "-q")
+        probe = self.probe()
+        read = self.read()
+        self.server.error = {"code": 23, "msg": "private-note"}
+        error = self.read(expected=3)
+        dest = self.folder / "runtime/scrm-api"
+        self.assertEqual((dest / ".gitignore").read_bytes(), b"*\n")
+        self.assertFalse((self.folder / ".gitignore").exists())
+        for file in (probe["data_path"], read["data_path"], error["error_path"]):
+            self.assertTrue(Path(file).is_file())
+            self.assertEqual(Path(file).parent, dest.resolve())
+            if os.name == "posix":
+                self.assertEqual(Path(file).stat().st_mode & 0o777, 0o600)
+        self.assertEqual(git("status", "--porcelain", "--untracked-files=all", "--", "runtime"), "")
+        git("add", "--all")
+        self.assertNotIn("runtime/", git("ls-files"))
+        self.assertIn("query.json", git("ls-files"))
+
+    def test_default_rules_do_not_overwrite_local_or_custom_rules(self):
+        dest = self.folder / "runtime/scrm-api"
+        dest.mkdir(parents=True)
+        ignore = dest / ".gitignore"
+        ignore.write_bytes(b"*\n!*.json\n")
+        out = self.cli("probe", expected=4)
+        self.assertIn(".gitignore", out["error"])
+        self.assertEqual(ignore.read_bytes(), b"*\n!*.json\n")
+        self.assertFalse(list(dest.glob("*.json")))
+        custom = self.folder / "private"
+        alt = self.cli("probe", "--output-dir", custom)
+        self.assertTrue(Path(alt["data_path"]).is_file())
+        self.assertFalse((custom / ".gitignore").exists())
+
+    def test_error_invalid_utf8_does_not_leave_empty_file(self):
+        self.server.error = {"code": 23, "msg": "synthetic\ud800"}
+        out = self.cli("probe", expected=3)
+        self.assertTrue(out["warnings"])
+        self.assertNotIn("error_path", out)
+        self.assertFalse(list(self.folder.rglob("error-*.json")))
+
+    def test_diagnostic_response_shape_and_size(self):
+        for response in ({"code": "0"}, {"code": 0}, {"code": 0, "data": []},
+                         {"code": 0, "data": dict(page([]), current_page="1")}):
+            with self.subTest(response=response):
+                self.server.error = response
+                out = self.cli("probe", expected=4)
+                self.assertEqual(out["failure_kind"], "unexpected_shape")
+                self.assertEqual(out["responses_received"], 1)
+                self.assertNotIn("http_status", out)
+        self.setup_code = "scrm_api.MAX_BYTES = 65536"
+        self.server.error = None
+        self.server.reply = lambda p, q: page([dict(ACCOUNT, nickname="x" * 70000)])
+        self.assertEqual(self.cli("probe", expected=4)["failure_kind"], "invalid_response")
+
+    def test_scope_filters_expected_accounts_only(self):
+        self.server.reply = lambda p, q: page([ACCOUNT, dict(ACCOUNT, account_id="other")])
+        out = self.probe()
+        self.assertEqual(out["warnings"], [])
+        self.assertEqual(out["scope_filtered"], 1)
+        self.assertFalse(out["truncated"])
+        self.assertEqual(out["responses_received"], 1)
+        self.server.reply = lambda p, q: page([{"friend_wx": "different"}])
+        out = self.read("getMessage", {"friend_wx": "one"}, op="messages_history")
+        self.assertTrue(out["truncated"])
+        self.assertIn("部分记录与请求范围不符，已过滤。", out["warnings"])
+
+    def test_incomplete_setup_never_emits_binding_values(self):
+        self.binding["binding_id"] = "synthetic-local-marker"
+        out = self.cli("probe", "--page", "0", expected=2)
+        self.assertNotIn("synthetic-local-marker", str(out))
+        self.assertEqual(out["responses_received"], 0)
+        self.assertFalse(self.calls)
+
+    def test_scope_filter_requires_explicit_other_owner(self):
+        self.probe()
+        own = ACCOUNT["wx_account"]
+        for endpoint, op, params, answer in [
+                ("getDevices", "accounts_list", {}, page([{"id": 42}, {"id": 43}])),
+                ("searchFriendByName", "customers_search", {"nickname": "demo"},
+                 [{"account_wx": own, "wx_id": "one"}, {"account_wx": "other", "wx_id": "two"}]),
+                ("getGroups", "groups_members", {},
+                 page([{"group_id": "g", "room_id": "r", "accounts": [own]},
+                       {"group_id": "g2", "room_id": "r2", "accounts": ["other"]}]))]:
+            with self.subTest(endpoint=endpoint):
+                self.server.reply = lambda p, q: answer
+                out = self.read(endpoint, params, op=op)
+                self.assertEqual(out["scope_filtered"], 1)
+                self.assertFalse(out["truncated"])
+                self.assertFalse(out["warnings"])
+                self.assertEqual(len(self.saved(out)), 1)
+        self.server.reply = lambda p, q: page([ACCOUNT, dict(ACCOUNT, account_id="other", tenant_id="different")])
+        out = self.read("getAccounts", op="accounts_list")
+        self.assertTrue(out["truncated"])
+        self.assertIn("部分记录与请求范围不符，已过滤。", out["warnings"])
+        self.server.reply = lambda p, q: page([{"group_id": "g", "room_id": "r", "accounts": [own, {}]}])
+        out = self.read("getGroups", op="groups_members")
+        self.assertTrue(out["truncated"])
+        self.assertEqual(self.saved(out), [])
+
+    def test_doctor_rejects_unfilled_template_and_bad_credential(self):
+        self.binding = json.loads((API / "references/examples/binding.example.json").read_text())
+        out = self.cli("doctor", expected=2)
+        self.assertEqual(out["status"], "incomplete")
+        self.assertEqual(set(out["unfilled"]), {"entry_url", "tenant_id", "account_id", "host.name", "host.version"})
+        self.binding.update(tenant_id="synthetic-tenant", account_id="synthetic-account",
+                            entry_url="https://synthetic.invalid./")
+        self.binding["host"].update(name="Synthetic host", version="demo")
+        self.assertEqual(self.cli("doctor", expected=2)["unfilled"], ["entry_url"])
+        self.binding["entry_url"] = "https://127.0.0.1/"
+        self.assertEqual(self.cli("doctor")["status"], "valid")
+        for bad in ("", "   ", " with-space", "trailing ", "non-ascii-试", "bad\nvalue"):
+            self.env[TOKEN_ENV] = bad
+            out = self.cli("doctor", expected=2)
+            self.assertEqual(out["status"], "incomplete")
+            self.assertIn(TOKEN_ENV, out["unfilled"])
+            self.assertEqual(out["responses_received"], 0)
+        self.assertFalse(self.calls)
+
+    def test_blank_binding_fields_are_named_before_contract_check(self):
+        self.binding["environment"] = "customer"
+        self.binding["host"]["version"] = ""
+        self.binding["tenant_id"] = " "
+        del self.binding["account_id"]
+        self.binding["entry_url"] = ""
+        out = self.cli("doctor", expected=2)
+        self.assertEqual(out["status"], "incomplete")
+        self.assertEqual(set(out["unfilled"]), {"entry_url", "tenant_id", "account_id", "host.version"})
+        self.assertFalse(self.calls)
+
+    def test_setup_diagnostics_name_fields_without_echoing_input(self):
+        self.binding["environment"] = "customer"
+        self.setup_code = ("from unittest.mock import Mock; "
+                           "scrm_api.Transport.request = Mock(side_effect=AssertionError)")
+        base = dict(self.binding, entry_url="http://hidden-demo.example.test/")
+        for changes, field, hint in (
+                ({"allow_http": False}, "allow_http", "HTTPS"),
+                ({"allow_http": "true"}, "allow_http", "HTTPS"),
+                ({"entry_url": base["entry_url"] + "?hidden-query=1"}, "entry_url", "查询"),
+                ({"entry_url": base["entry_url"] + "#hidden-fragment"}, "entry_url", "片段"),
+                ({"entry_url": base["entry_url"] + "?"}, "entry_url", "查询"),
+                ({"entry_url": base["entry_url"] + "#"}, "entry_url", "片段"),
+                ({"entry_url": "https://hidden-user@example.test/"}, "entry_url", "凭据"),
+                ({"entry_url": "https://hidden-demo.example.test:65536/"}, "entry_url", "端口"),
+                ({"entry_url": "https://hidden-demo.example.test/../path"}, "entry_url", "路径"),
+                ({"entry_url": "https://hidden-demo.example.test/", "allow_http": None}, "allow_http", "布尔"),
+                ({"time_zone": "hidden-region/hidden-city"}, "time_zone", "IANA"),
+                ({"time_zone": "../hidden-region"}, "time_zone", "IANA"),
+                ({"time_zone": None}, "time_zone", "IANA")):
+            with self.subTest(field=field, hint=hint):
+                self.binding = {**base, **changes}
+                out = self.cli("doctor", expected=2)
+                self.assertIn(field, out["error"])
+                self.assertIn(hint, out["error"])
+                self.assertEqual(out["status"], "incomplete")
+                self.assertIn(field, out["unfilled"])
+                self.assertNotIn("hidden-", str(out))
+                self.assertTrue(out["offline_only"])
+                self.assertEqual(out["responses_received"], 0)
+        self.binding = dict(base)
+        del self.binding["allow_http"]
+        self.assertIn("allow_http", self.cli("probe", expected=2)["error"])
+        self.assertFalse(self.calls)
+
+    def test_remote_http_warning_for_customer_doctor_and_all_network_commands(self):
+        self.binding.update(environment="customer", entry_url="http://localhost.hidden-demo.example.test/")
+
+        def simulated_response(rows):
+            raw = json.dumps({"code": 0, "data": page(rows)}).encode()
+            return ("import http.client; from unittest.mock import Mock; "
+                    "http.client.HTTPConnection = Mock(); "
+                    "reply = http.client.HTTPConnection.return_value.getresponse.return_value; "
+                    f"reply.status = 200; reply.read.return_value = {raw!r}")
+
+        self.setup_code = simulated_response([ACCOUNT])
+        doctor = self.cli("doctor")
+        self.assertTrue(doctor["offline_only"])
+        probe = self.cli("probe")
+        self.setup_code = simulated_response([])
+        read = self.read()
+        receipt = self.cli("readback", "--input", self.invitation_source(), "--min-interval-ms", 0)
+        for out in (doctor, probe, read, receipt):
+            with self.subTest(command=out["command"]):
+                warnings = [w for w in out["warnings"] if "明文" in w]
+                self.assertEqual(len(warnings), 1)
+                self.assertIn("HTTPS", warnings[0])
+                self.assertIn("凭据", warnings[0])
+                self.assertNotIn("hidden-demo", str(out))
+                if out is not doctor:
+                    self.assertGreater(out["responses_received"], 0)
+        self.assertFalse(self.calls)
+
+    def test_https_loopback_and_synthetic_doctor_skip_remote_http_warning(self):
+        self.setup_code = ("from unittest.mock import Mock; "
+                           "scrm_api.Transport.request = Mock(side_effect=AssertionError)")
+        for url in ("https://example.test/", "http://localhost/", "http://LOCALHOST./",
+                    "http://127.0.0.1/", "http://127.0.0.2/", "http://[::1]/"):
+            with self.subTest(url=url):
+                self.binding.update(environment="customer", entry_url=url)
+                self.assertFalse(self.cli("doctor")["warnings"])
+        self.binding.update(environment="synthetic", entry_url="http://example.test/")
+        self.assertFalse(self.cli("doctor")["warnings"])
+        self.cli("probe", expected=2)
+        self.assertFalse(self.calls)
+
+    def test_received_count_includes_pages_before_failure(self):
+        self.server.reply = lambda p, q: page([ACCOUNT], 1, 2) if q["page"] == 1 else []
+        out = self.cli("probe", expected=4)
+        self.assertEqual(out["responses_received"], 2)
+        self.assertEqual(out["pages_read"], 1)
+        self.assertEqual(out["failure_kind"], "unexpected_shape")
+        self.assertIsNone(out["data_path"])
+
+    def test_permission_after_connect_is_not_proof_of_local_block(self):
+        self.setup_code = ("import http.client; from unittest.mock import Mock; "
+                           "http.client.HTTPConnection.connect = Mock(); "
+                           "http.client.HTTPConnection.request = Mock(); "
+                           "http.client.HTTPConnection.getresponse = Mock(side_effect=PermissionError('private'))")
+        out = self.cli("probe", expected=4)
+        self.assertEqual(out["failure_kind"], "unreachable")
+        self.assertEqual(out["responses_received"], 0)
+        self.assertNotIn("private", out["error"])
+
+    def test_private_business_error_redacts_before_truncation(self):
+        for msg in ("synthetic explanation", "x" * 500 + self.server.secret, "echo " + self.server.secret):
+            self.server.error = {"code": 23, "msg": msg}
+            out = self.cli("probe", expected=3)
+            self.assertEqual(out["responses_received"], 1)
+            self.assertNotIn("http_status", out)
+            self.assertNotIn("synthetic explanation", str(out))
+            path = Path(out["error_path"]).resolve()
+            self.assertTrue(path.is_relative_to(self.folder.resolve()))
+            if os.name == "posix":
+                self.assertEqual(path.stat().st_mode & 0o077, 0)
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["code"], 23)
+            self.assertEqual(saved["endpoint"], "getAccounts")
+            self.assertEqual(saved["msg"], msg.replace(self.server.secret, "[redacted]")[:512])
+            self.assertTrue(saved["observed_at"])
+
+    def test_error_note_storage_failure_keeps_private_business_status(self):
+        self.server.error = {"code": 23, "msg": "synthetic private error"}
+        self.setup_code = ("from unittest.mock import Mock; "
+                           "scrm_api.store = Mock(side_effect=PermissionError('private file error'))")
+        out = self.cli("probe", expected=3)
+        self.assertEqual(out["code"], 23)
+        self.assertTrue(out["warnings"])
+        self.assertNotIn("error_path", out)
+        self.assertNotIn("private file error", str(out))
 
     def test_t01_doctor_is_offline_and_requires_credential_reference(self):
         self.assertFalse(self.cli("doctor")["network_performed"])

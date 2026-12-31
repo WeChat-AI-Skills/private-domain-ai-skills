@@ -96,6 +96,8 @@ class StartTests(unittest.TestCase):
         self.host.side_effect = [[other]]
         preflight = start.start(self.project)
         self.assertEqual(preflight["status"], "blocked")
+        self.assertIn(other["name"], preflight["error"])
+        self.assertIn(other["path"], preflight["error"])
         self.assertFalse(self.target.exists())
         self.host.side_effect = [[], self.rows + [other]]
         result = start.start(self.project)
@@ -103,6 +105,40 @@ class StartTests(unittest.TestCase):
         self.assertEqual(result["verified_count"], len(self.skills) - 1)
         self.assertIn(other["name"], result["missing_or_conflicting"])
         self.assertNotIn("approval_command", result)
+
+    def test_conflicts_list_each_enabled_path_without_overwriting(self):
+        rows = []
+        for origin, index in (("global", 0), ("second copy", 0), ("global", 1)):
+            path = self.project.parent / origin / self.rows[index]["name"] / "SKILL.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("unchanged")
+            rows.append(dict(self.rows[index], path=str(path)))
+        disabled = dict(self.rows[2], enabled=False)
+        unrelated = dict(self.rows[3], name="unrelated")
+        self.host.side_effect = [[*rows, rows[0], disabled, unrelated]]
+        info = start.start(self.project, "start")
+        self.assertEqual(info["status"], "blocked")
+        self.assertFalse(info["installed"])
+        self.assertEqual(list(self.project.iterdir()), [])
+        for row in rows:
+            self.assertIn(row["name"], info["error"])
+            self.assertEqual(info["error"].count(row["path"]), 1)
+            self.assertEqual(Path(row["path"]).read_text(), "unchanged")
+        for row in (disabled, unrelated):
+            self.assertNotIn(row["path"], info["error"])
+
+    def test_conflicts_stay_blocked_when_host_path_is_missing_or_invalid(self):
+        for value in ({}, {"path": None}, {"path": " "}, {"path": {"bad": 1}},
+                      {"path": "bad\npath"}):
+            with self.subTest(value=value):
+                row = dict(name=self.rows[0]["name"], enabled=True, **value)
+                self.host.side_effect = [[row]]
+                info = start.start(self.project)
+                self.assertEqual(info["status"], "blocked")
+                self.assertIn(row["name"], info["error"])
+                self.assertIn("path unavailable", info["error"])
+                self.assertFalse(info["installed"])
+                self.assertEqual(list(self.project.iterdir()), [])
 
     def test_version_and_local_edits_never_auto_update(self):
         self.assertEqual(start.start(self.project)["status"], "verified")

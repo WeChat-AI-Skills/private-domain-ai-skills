@@ -40,6 +40,26 @@ class Guide(unittest.TestCase):
         self.assertNotIn("canary-example", result.stdout + result.stderr)
         return json.loads(result.stderr if fail else result.stdout)
 
+    def test_installed_connection_checklist_and_diagnostics(self):
+        refs = self.script.parents[1] / "references"
+        guide = (refs / "connect-and-readonly-check.md").read_text(encoding="utf-8")
+        for topic in ("Codex 客户侧准备", "联网许可", "shell_environment_policy", "WECHAT_SCRM_API_TOKEN",
+                      "runtime/scrm-api/", "--output-dir", "直连", "Python 3.10", "tzdata", "Asia/Taipei",
+                      "unfilled", "scope_filtered", ".gitignore", "dns_failed", "allow_http", "Asia/Shanghai"):
+            self.assertIn(topic, guide)
+        diagnostics = (refs / "read-operations.md").read_text(encoding="utf-8")
+        for field in ("network_performed", "responses_received", "http_status", "failure_kind", "local_blocked",
+                      "tls_failed", "unreachable", "invalid_response", "unexpected_shape", "error_path",
+                      "completed_count", "--min-interval-ms", "SIGINT", "SIGTERM", "99.8", "PRIVATE_RESULT",
+                      "dns_failed", "interrupted"):
+            self.assertIn(field, diagnostics)
+
+    def test_installed_network_limits(self):
+        limits = (self.script.parents[1] / "references/gaps-and-limits.md").read_text(encoding="utf-8")
+        checklist = limits.split("## 现场检查前要确认的条件", 1)[1]
+        for item in ("直连", "不支持代理", "自定义证书", "客户端证书"):
+            self.assertIn(item, checklist)
+
     def test_package_and_query(self):
         self.assertEqual(self.call("build")["count"], 1)
         self.assertFalse(self.saved.exists())
