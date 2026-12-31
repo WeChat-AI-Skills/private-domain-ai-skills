@@ -5,6 +5,8 @@ description: 核对微信私域任务的逐对象结果，处理提交超时、�
 
 # 任务结果核对
 
+已有授权接口绑定时，可用 [SCRM 只读接口](../wechat-scrm-api/SKILL.md)按原名单查回执行记录。保留独立原单，对照回执核实每一位对象。
+
 接令时按[A卷上岗原则](../private-domain-ops/references/a-volume-onboarding.md)核对事实、真实问题与失败路径；按风险调整留证，同一任务复用已完成判断与有效授权。
 
 本场景停止条件：以原提交名单守恒对账，不能删去失败、未知或受阻对象来缩小分母。超时先查原任务，排期不记已执行；后续受阻仍保留已发生动作与 `action_refs`。参照[排期与发布](../private-domain-ops/references/failure-cases.md#case-06)、[部分完成与历史证据](../private-domain-ops/references/failure-cases.md#case-10)。
