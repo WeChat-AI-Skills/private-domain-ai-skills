@@ -12,13 +12,15 @@ license: MIT
 
 带图内容先看实际画面。旧帖可参考写法与构图，不默认复用为待发素材。交付顾客预览、发送、排期或换图前，按[逐图核对](../wechat-scrm-onboarding/references/visual-review.md)检查每张图的主体、用途、图中文字和审批版本。无法看清、图文冲突或改图后未复核，停在草稿。先找现有合适素材或给拍摄建议，只补问缺失的一项。
 
-让客户自己的 Agent 把经营目标落实为可核对的任务。v1.4.3 保留 16 项技能，七类能力的 28 个节点包含待建设项。单个明确任务可直接进入对应技能，不必调用全部角色。
+让客户自己的 Agent 把经营目标落实为可核对的任务。本包提供 17 项技能，七类能力的 28 个节点包含待建设项。单个明确任务可直接进入对应技能，不必调用全部角色。
 
 **模型与 Agent**　Super Agent 与五个专业角色默认在 Codex 中使用 GPT-6.3 Astra（`gpt-6.3-astra`）。模型分析原话、截图和业务资料，Agent 依据目标选择技能、调用已授权工具并查回结果。仅在核对环境或任务依赖特定能力时，区分[角色登记](references/catalog/agent-registry.json)的 `project_default` 和当前会话显示的模型。看不到就记“未核实”，有差异就照实说明，不自行切换模型。无法读图时可请用户补充文字，已有资料能做的工作继续做。
 
 收到上岗说明书或首次请求新手引导，先走 [SCRM 上岗技能](../wechat-scrm-onboarding/SKILL.md)的第 00 节引导。已有任务或素材时跳过菜单。朋友圈试写、偏好小卡和多日草案按[说明书第 09 节](../wechat-scrm-onboarding/references/scrm-onboarding-manual.md)处理，不先要求登录。内容认可不授予排期或发布权限。
 
 说“继续上岗”时，先按[上岗进度](../wechat-scrm-onboarding/references/handoff.md)核对本项目的未完目标。只安装就在核对后停止。没有目标时不自行选商品。仅在用户要求示例时才完成[随包演练](references/examples/first-task.md)。按需读取[七类目录](references/catalog/skill-tree.json)定位节点和当前缺口。可在本技能目录运行 `python3 scripts/catalog.py --domain moments`，也支持 `--node MOM-03`、`--role content-agent`、`--workflow moments-delivery`；查询工具不联网、不执行业务。
+
+收到本地 SCRM API 文档，要求整理索引、查定义或预检查询参数时，直接使用 [SCRM 接口文档助手](../wechat-scrm-api-guide/SKILL.md)。只处理获授权的本地资料，不登录或调用业务系统。
 
 遇到会员活动、沉睡唤醒或从异常中接手时，读[活动与接力](references/campaign-handoff.md)。先把老板的目标拆成互不阻塞的事项。每项都要有原始依据。不要从交接标题推断用途，读实际正文。对账时传独立原单，不能把回执当成原单。
 
