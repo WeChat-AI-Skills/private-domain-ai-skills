@@ -21,7 +21,7 @@ SOURCE = {
 }
 MSG = {"account_id": SOURCE["account_id"], "target_id": "example-a", "status": 1,
        "content": SOURCE["content"], "occurred_at": "2027-01-06T01:30:00Z",
-       "event_id": "example-event-a", "outgoing": 1}
+       "event_id": "example-event-a", "outgoing": 1, "kind": 1}
 
 
 def single(rows, *, source=SOURCE, cut=False, now=NOW):
@@ -92,6 +92,52 @@ class ReadbackTests(unittest.TestCase):
         self.assertEqual(single([dict(MSG, occurred_at=int(NOW.timestamp()))])["stage"], "sent")
         self.assertEqual(single([MSG], now=datetime.fromisoformat(SOURCE["start"]))["status"], "unknown")
 
+    def test_text_requires_explicit_integer_type_and_outbound_direction(self):
+        self.assertEqual(single([MSG])["stage"], "sent")
+        for invalid in (-1, 0, 2, 6, 99, None, True, 1.0, "1"):
+            with self.subTest(kind=invalid):
+                self.assertEqual(single([dict(MSG, kind=invalid)])["status"], "unknown")
+        for field in ("kind", "outgoing"):
+            self.assertEqual(single([{k: v for k, v in MSG.items() if k != field}])["status"], "unknown")
+        self.assertEqual(single([dict(MSG, outgoing=True)])["status"], "unknown")
+        self.assertEqual(single([dict(MSG, kind=99)], source=dict(SOURCE, kind=1))["status"], "unknown")
+        with self.assertRaises(ValueError):
+            build_receipt(dict(SOURCE, kind=2), lambda *_: self.fail("wrong kind queried"), NOW)
+
+    def test_incomplete_competitor_does_not_leave_an_apparently_unique_match(self):
+        for field in ("account_id", "target_id", "kind", "outgoing", "content", "occurred_at"):
+            with self.subTest(field=field):
+                twin = dict(MSG, event_id="other-event")
+                del twin[field]
+                item = single([MSG, twin])
+                self.assertEqual(item["status"], "unknown")
+                self.assertNotIn("evidence_ref", item)
+        for invalid in ({"occurred_at": "invalid"}, {"tenant_id": None}, {"outgoing": -1}, {"kind": -1}):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(single([MSG, dict(MSG, **invalid)])["status"], "unknown")
+        for other in (dict(MSG, outgoing=0), dict(MSG, target_id="other"),
+                      dict(MSG, content="Other text"), dict(MSG, kind=6),
+                      dict(MSG, occurred_at="2027-01-06T02:00:01Z")):
+            # A provably unrelated event may be excluded even if another field is absent.
+            other.pop("event_id")
+            self.assertEqual(single([MSG, other])["stage"], "sent")
+
+    def test_incomplete_post_and_invite_candidates_block_success(self):
+        post_task = dict(SOURCE, operation="moments_schedule", targets=[SOURCE["account_id"]],
+                         scheduled_at=SOURCE["start"])
+        post = {"own": True, "account_id": SOURCE["account_id"], "occurred_at": MSG["occurred_at"],
+                "content": SOURCE["content"], "event_id": "post-a"}
+        for field in ("own", "occurred_at", "content"):
+            other = dict(post, event_id="post-b")
+            del other[field]
+            self.assertEqual(single([post, other], source=post_task)["status"], "unknown")
+        source = dict(SOURCE, operation="group_invite", room_id="room-a")
+        card = dict(MSG, kind=6, room_id="room-a")
+        other = dict(MSG, kind=6, event_id="card-b")
+        self.assertEqual(single([card, other], source=source)["status"], "unknown")
+        self.assertEqual(single([card, dict(other, room_id="room-b")], source=source)["stage"],
+                         "invitation_sent")
+
     def test_no_latest_wins_and_no_success_on_incomplete_pages(self):
         self.assertEqual(single([MSG, dict(MSG, status=3)])["reason"], "ambiguous")
         self.assertEqual(single([MSG], cut=True)["reason"], "truncated")
@@ -152,6 +198,34 @@ class ReadbackTests(unittest.TestCase):
         partial = build_receipt(source, lambda slot, _: ([member], True) if slot == "members" else ([], False), NOW)
         self.assertTrue(partial["truncated"])
         self.assertTrue(all(r["status"] == "unknown" for r in partial["membership"]))
+
+    def test_duplicate_or_invalid_members_invalidate_absence_claims_only_on_membership(self):
+        source = dict(SOURCE, operation="group_invite", room_id="room-a", targets=["recipient", "absent"])
+        member = {"account_id": source["account_id"], "room_id": source["room_id"], "target_id": "recipient"}
+        card = dict(MSG, kind=6, room_id="room-a", target_id="recipient")
+        other = dict(member, target_id="other")
+        for rows in ([member, member], [member, other, other], [member, dict(other, room_id="other-room")],
+                     [member, dict(other, target_id=None)], [member, dict(other, target_id=[])], [member, {}]):
+            with self.subTest(rows=rows):
+                def fetch(slot, params):
+                    if slot == "members":
+                        return rows, False
+                    return ([card] if params["target_id"] == "recipient" else []), False
+
+                receipt = build_receipt(source, fetch, NOW)
+                self.assertTrue(receipt["truncated"])
+                self.assertTrue(receipt["warnings"])
+                self.assertEqual([row["status"] for row in receipt["membership"]], ["unknown", "unknown"])
+                self.assertEqual([item["stage"] for item in receipt["items"]], ["invitation_sent", "unknown"])
+
+    def test_partial_or_conflicting_relation_is_not_confirmed(self):
+        task = {**SOURCE, "operation": "friend_relation"}
+        row = {"account_id": SOURCE["account_id"], "target_id": SOURCE["targets"][0], "status": 0}
+        for extra in (dict(row), dict(row, status=2), dict(row, target_id=None), {}):
+            with self.subTest(extra=extra):
+                output = build_receipt(task, lambda *_: ([row, extra], False), NOW)
+                self.assertEqual(output["relation_checks"][0]["status"], "unknown")
+                self.assertNotIn("items", output)
 
     def test_relation_checks_have_no_execution_receipt(self):
         task = {"account_id": SOURCE["account_id"], "operation": "friend_relation", "tenant_id": SOURCE["tenant_id"],

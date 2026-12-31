@@ -115,6 +115,8 @@ class ClientTests(unittest.TestCase):
                                *map(str, args)], cwd=self.folder, env=self.env, text=True,
                               capture_output=True, timeout=12)
         self.assertFalse(self.server.secret in proc.stdout + proc.stderr, "credential leaked to CLI output")
+        if self.server.error and self.server.error.get("msg"):
+            self.assertNotIn(self.server.error["msg"], proc.stdout + proc.stderr)
         for path in self.folder.rglob("*"):
             if path.is_file():
                 self.assertFalse(self.server.secret.encode() in path.read_bytes(), "credential in saved file")
@@ -161,7 +163,7 @@ class ClientTests(unittest.TestCase):
         likes = {"sns_id": "local-post-a", "like_num": 1, "comment_num": 0}
         group = {"group_id": "group-a", "room_id": "room-a", "accounts": [own]}
         groups = page([dict(group, accounts=[own, "other-handle"]),
-                       {"room_id": "unrelated-room", "accounts": ["other-handle"]}])
+                       {"group_id": "group-b", "room_id": "unrelated-room", "accounts": ["other-handle"]}])
         member = {"wx_id": contact["wx_id"], "nickname": "Member"}
         stats = {"chat_friend_num": 5, "chat_friend_reply_num": 3}
         summary = {"talk_num": 1, "like_num": 1}
@@ -210,6 +212,7 @@ class ClientTests(unittest.TestCase):
                 result = self.read(name, params, *approval, op=operation)
                 self.assertTrue(result["network_performed"])
                 self.assertEqual(result["operation"], operation)
+                self.assertEqual(result["sample"], [])
                 paths = ["/api/getGroups"] if name == "getGroupFriends" else []
                 paths.append("/api/" + name)
                 self.assertEqual([path for path, _ in self.calls], paths)
@@ -223,23 +226,194 @@ class ClientTests(unittest.TestCase):
                 if name == "getMsgByDate":
                     self.assertEqual(payload["date"], "2024-02-03")
                 if name == "getNewFriendCount":
-                    self.assertEqual(result["count"], 2)
+                    self.assertEqual(result["count"], 0)
+                    self.assertEqual(result["field_status"], "unmapped")
+                    self.assertEqual(result["response_shape"], {"kind": "array", "size": 2})
                     self.assertTrue(result["warnings"])
-                    self.assertFalse(any(result["sample"]))
-                    self.assertFalse(any(self.saved(result)))
+                    self.assertEqual(self.saved(result), [])
                     self.assertNotIn("synthetic-private-rollup", json.dumps(result))
                 else:
                     self.assertEqual(result["count"], len(expected))
                     self.assertEqual(self.saved(result), expected)
+
+    def test_summary_keeps_provisional_counter_spelling(self):
+        self.probe()
+        for value in (0, 3):
+            with self.subTest(value=value):
+                summary = {"new_friend_mum": value, "talk_num": 2, "un_talk_num": 1,
+                           "like_num": 4, "comment_num": 0}
+                self.server.reply = lambda path, p: summary
+                result = self.read("simpleStatistics", {"start": WHEN, "end": WHEN}, op="metrics_query")
+                self.assertEqual(result["field_status"], "provisional")
+                self.assertTrue(result["warnings"])
+                self.assertEqual(result["count"], 1)
+                self.assertEqual(self.saved(result), [summary])
+                self.assertEqual(result["sample"], [])
+        self.server.reply = lambda path, p: {"new_friend_mum": 0}
+        partial = self.read("simpleStatistics", {"start": WHEN, "end": WHEN}, op="metrics_query")
+        self.assertEqual(partial["field_status"], "incomplete")
+        self.assertIn("talk_num", partial["missing_fields"])
+        self.assertEqual(self.saved(partial), [{"new_friend_mum": 0}])
+
+    def test_invalid_metric_or_relation_values_fail_without_saving(self):
+        self.probe()
+        interval = {"start": WHEN, "end": WHEN}
+        cases = [
+            ("simpleStatistics", interval, {"new_friend_mum": 0, "new_friend_num": 3}),
+            ("simpleStatistics", interval, {"new_friend_mum": -1}),
+            ("simpleStatistics", interval, {"new_friend_num": "2"}),
+            ("simpleStatistics", interval, {"talk_num": True}),
+            ("simpleStatistics", interval, {"like_num": 1.5}),
+            ("messageStatistics", {"start_date": WHEN, "end_date": WHEN}, {"chat_friend_num": -1}),
+            ("getSnsCommentLikeCount", {"friend_wx": ["example-contact"]},
+             [{"account_wx": ACCOUNT["wx_account"], "friend_wx": "example-contact", "dianzanNum": "3"}]),
+            ("checkFriend", {"friend_wx": "example-contact"}, {"is_friend": "false"}),
+        ]
+        for name, params, reply in cases:
+            with self.subTest(name=name, reply=reply):
+                self.calls.clear()
+                self.server.reply = lambda path, p: reply
+                op = "customers_search" if name == "checkFriend" else "metrics_query"
+                out = self.read(name, params, op=op, expected=4)
+                self.assertEqual([path for path, _ in self.calls], ["/api/" + name])
+                self.assertIsNone(out["data_path"])
+                self.assertEqual(out["sample"], [])
+
+    def test_unknown_projection_is_not_a_successful_empty_row(self):
+        self.probe()
+        unknown = {"future_column": "unexpected-private-value"}
+        for rows in ([unknown], [{"friend_id": "visible"}, unknown]):
+            with self.subTest(rows=rows):
+                self.server.reply = lambda path, p: page(rows)
+                out = self.read(expected=4)
+                self.assertIsNone(out["data_path"])
+                self.assertEqual(out["sample"], [])
+                self.assertNotIn("unexpected-private-value", json.dumps(out))
+
+    def test_unmapped_report_keeps_only_shape(self):
+        self.probe()
+        raw = {"private_total": 17, "private_detail": "synthetic-private-detail"}
+        for kind, reply in (("object", raw), ("array", [raw]), ("array", []), ("object", {})):
+            with self.subTest(kind=kind, size=len(reply)):
+                self.server.reply = lambda path, p: reply
+                out = self.read("getNewFriendCount", {"start": WHEN, "end": WHEN},
+                                "--approval-ref", "demo-scope-approval", op="metrics_query")
+                self.assertEqual(out["field_status"], "unmapped")
+                self.assertEqual(out["response_shape"], {"kind": kind, "size": len(reply)})
+                self.assertEqual((out["count"], out["sample"], self.saved(out)), (0, [], []))
+                for text in ("private_total", "private_detail", "synthetic-private-detail"):
+                    self.assertNotIn(text, json.dumps(out))
+
+    def test_product_tag_children_use_the_projection_at_each_level(self):
+        self.probe()
+        leaf = {"_id": "topic-c", "name": "Leaf", "level": 3, "pid": "topic-b", "children": []}
+        branch = {"_id": "topic-b", "name": "Branch", "level": 2, "pid": "topic-a", "children": [leaf]}
+        root = {"_id": "topic-a", "name": "Root", "level": 1, "children": [branch]}
+        unsafe = dict(branch, other="private-branch", children=[dict(leaf, extra="private-leaf")])
+        self.server.reply = lambda path, p: [dict(root, children=[unsafe])]
+        out = self.read("getProductTag", {}, "--approval-ref", "demo-scope-approval", op="tags_list")
+        self.assertEqual(self.saved(out), [root])
+        self.assertEqual(out["sample"], [])
 
     def test_member_read_rejects_unverified_group_before_member_query(self):
         self.probe()
         for accounts in (["other-handle"], [], "demo-handle", [{"wx_account": ACCOUNT["wx_account"]}], None):
             with self.subTest(accounts=accounts):
                 self.calls.clear()
-                self.server.reply = lambda path, p: page([{"room_id": "room-a", "accounts": accounts}])
+                self.server.reply = lambda path, p: page([{"group_id": "group-a", "room_id": "room-a",
+                                                           "accounts": accounts}])
                 self.read("getGroupFriends", {"room_id": "room-a"}, op="groups_members", expected=4)
                 self.assertEqual([path for path, _ in self.calls], ["/api/getGroups"])
+
+    def invitation_source(self):
+        return self.write("invitation-source.json", {
+            "operation": "group_invite", "contract_version": "1.0", "mode": "connected_readonly",
+            "task_id": "invite-demo", "account_id": ACCOUNT["account_id"], "tenant_id": self.binding["tenant_id"],
+            "targets": ["subject"], "room_id": "demo-room", "content": "card", "content_version": "v1",
+            "start": "2024-02-02T17:00:00Z", "end": "2024-02-02T18:00:00Z",
+        })
+
+    def invitation_responses(self, groups, members):
+        card = {"is_send": 1, "type": 6, "status": 1, "friend_wx": "subject", "content": "card",
+                "room_id": "demo-room", "msg_id": "invitation-observation", "create_time": EPOCH}
+
+        def reply(path, params):
+            if path == "/api/getMessage":
+                return page([card])
+            if path == "/api/getGroups":
+                return groups
+            return members(params["page"])
+        self.server.reply = reply
+
+    def test_incomplete_or_conflicting_group_precheck_preserves_invitation_only(self):
+        self.probe()
+        source = self.invitation_source()
+        group = {"group_id": "demo-group", "room_id": "demo-room", "accounts": [ACCOUNT["wx_account"]]}
+        cases = {
+            "cut before last page": page([group], total=2),
+            "one room has two groups": page([group, dict(group, group_id="another-group")]),
+            "one group has two rooms": page([group, dict(group, room_id="another-room")]),
+            "no platform key": page([{"room_id": "demo-room", "accounts": [ACCOUNT["wx_account"]]}]),
+        }
+        for name, groups in cases.items():
+            with self.subTest(name=name):
+                self.invitation_responses(groups, lambda n: page([{"wx_id": "subject"}]))
+                self.calls.clear()
+                out = self.read("getGroupFriends", {"room_id": "demo-room"}, "--max-pages", 1,
+                                op="groups_members", expected=4)
+                self.assertIsNone(out["data_path"])
+                self.assertEqual([path for path, _ in self.calls], ["/api/getGroups"])
+                self.calls.clear()
+                checked = self.cli("readback", "--input", source, "--max-pages", 1)
+                self.assertEqual([path for path, _ in self.calls], ["/api/getMessage", "/api/getGroups"])
+                receipt = self.saved(checked)
+                self.assertTrue(checked["truncated"])
+                self.assertEqual(receipt["membership"], [{"target_id": "subject", "status": "unknown"}])
+                item = receipt["items"][0]
+                self.assertEqual((item["status"], item["stage"]), ("succeeded", "invitation_sent"))
+                self.assertEqual(item["event_id"], "invitation-observation")
+
+    def test_other_accounts_groups_do_not_invalidate_a_verified_group(self):
+        self.probe()
+        groups = page([
+            {"group_id": "other-group", "room_id": "other-room", "accounts": ["other-handle"]},
+            {"group_id": "demo-group", "room_id": "demo-room", "accounts": [ACCOUNT["wx_account"]],
+             "friend_num": 1},
+        ])
+        self.invitation_responses(groups, lambda n: page([{"wx_id": "subject"}]))
+        out = self.read("getGroupFriends", {"room_id": "demo-room"}, op="groups_members")
+        self.assertEqual(self.saved(out), [{"wx_id": "subject"}])
+        self.assertFalse(out["truncated"])
+        self.calls.clear()
+        receipt = self.saved(self.cli("readback", "--input", self.invitation_source()))
+        self.assertFalse(receipt["truncated"])
+        self.assertEqual(receipt["membership"], [{"target_id": "subject", "status": "present"}])
+        self.assertEqual(receipt["items"][0]["stage"], "invitation_sent")
+        self.assertEqual([path for path, _ in self.calls],
+                         ["/api/getMessage", "/api/getGroups", "/api/getGroupFriends"])
+
+    def test_overlapping_member_pages_cannot_prove_absence(self):
+        self.probe()
+        groups = page([{"group_id": "demo-group", "room_id": "demo-room",
+                        "accounts": [ACCOUNT["wx_account"]], "friend_num": 2}])
+        self.invitation_responses(groups, lambda n: page([{"wx_id": "another-member"}], n, 2))
+        receipt = self.saved(self.cli("readback", "--input", self.invitation_source()))
+        self.assertEqual([p["page"] for path, p in self.calls if path == "/api/getGroupFriends"], [1, 2])
+        self.assertTrue(receipt["truncated"])
+        self.assertEqual(receipt["membership"], [{"target_id": "subject", "status": "unknown"}])
+        self.assertEqual(receipt["items"][0]["stage"], "invitation_sent")
+
+    def test_repeated_friend_across_pages_is_reported_and_counted_once(self):
+        self.probe()
+        first = {"friend_id": "stable-example", "nickname": "first"}
+        self.server.reply = lambda path, p: page([first if p["page"] == 1 else
+                                                   dict(first, nickname="second")], p["page"], 2)
+        result = self.read()
+        self.assertEqual([p["page"] for _, p in self.calls], [1, 2])
+        self.assertTrue(result["truncated"])
+        self.assertTrue(result["warnings"])
+        self.assertEqual(result["count"], 1)
+        self.assertEqual(self.saved(result), [first])
 
     def test_t01_doctor_is_offline_and_requires_credential_reference(self):
         self.assertFalse(self.cli("doctor")["network_performed"])
@@ -288,7 +462,8 @@ class ClientTests(unittest.TestCase):
     def test_t06_business_error_and_http_client_error_no_retry(self):
         self.server.error = {"code": 23, "msg": "synthetic failure"}
         result = self.cli("probe", expected=3)
-        self.assertEqual((result["code"], result["msg"]), (23, "synthetic failure"))
+        self.assertEqual(result["code"], 23)
+        self.assertEqual(result["sample"], [])
         self.assertEqual(len(self.calls), 1)
         self.calls.clear()
         self.server.behavior = 403
@@ -330,8 +505,12 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(output["sample"][0]["phone"], "139****0123")
         rows = self.saved(output)
         self.assertEqual(len(rows), 7)
-        self.assertTrue(all(set(r) == {"friend_id", "phone"} for r in rows + output["sample"]))
+        self.assertTrue(all(set(r) == {"friend_id", "phone"} for r in rows))
+        self.assertEqual(output["sample"], [{"phone": "139****0123"}] * 5)
+        self.assertNotIn("synthetic-0", json.dumps(output))
         default = self.read()
+        self.assertEqual(default["sample"], [])
+        self.assertNotIn("synthetic-0", json.dumps(default))
         for needle in ("blocked-avatar", "blocked-serial", mobile):
             self.assertNotIn(needle, json.dumps([default, self.saved(default)]))
 
@@ -374,7 +553,7 @@ class ClientTests(unittest.TestCase):
                 return page([])
             row = {"msg_id": "event-" + target, "friend_wx": target, "status": [1, 3, 0, 2][index],
                    "create_time": EPOCH, "content": task["content"], "is_send": 1, "type": 1}
-            return page([dict(row, is_send=0), row])
+            return page([dict(row, is_send=0, msg_id="incoming-" + target), row])
 
         self.server.reply = events
         out = self.cli("readback", "--input", source)
@@ -447,7 +626,8 @@ class ClientTests(unittest.TestCase):
         self.probe()
         def membership(path, params):
             if path == "/api/getGroups":
-                return page([{"room_id": "demo-room", "accounts": [ACCOUNT["wx_account"]]}])
+                return page([{"group_id": "demo-group", "room_id": "demo-room",
+                              "accounts": [ACCOUNT["wx_account"]]}])
             if path == "/api/getMessage":
                 return page([{"is_send": 1, "type": 6, "content": "card", "status": 1, "friend_wx": "subject",
                               "msg_id": "invitation-observation", "create_time": EPOCH}])
