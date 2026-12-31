@@ -1,4 +1,0 @@
-interface:
-  display_name: "SCRM 接口文档助手"
-  short_description: "从获授权的本地文档生成接口索引，查询字段、预检参数并提示副作用"
-  default_prompt: "请用 $wechat-scrm-api-guide 从我的授权文档里找出能读取会话的接口并离线检查示例参数。"
